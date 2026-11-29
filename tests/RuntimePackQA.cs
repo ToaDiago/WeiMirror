@@ -131,18 +131,16 @@ internal class RuntimeTests {
             }
         }
         finally { Directory.Move(root,stage); }
-        var expected=Directory.EnumerateFiles(stage,"*",SearchOption.AllDirectories).ToDictionary(
-            file=>file.Substring(stage.Length+1).Replace('\\','/'),
-            file=> { using(var hash=SHA256.Create()) using(var source=File.OpenRead(file))
-                return BitConverter.ToString(hash.ComputeHash(source)).Replace("-","").ToLowerInvariant(); });
-        var wrong=new Dictionary<string,string>(expected) { ["iPhoneMirror.Core.dll"]=new String('0',64) };
+        string digest;
+        using(var hash=SHA256.Create()) using(var source=File.OpenRead(archive))
+            digest=BitConverter.ToString(hash.ComputeHash(source)).Replace("-","").ToLowerInvariant();
         var unpack=Pack.GetMethod("UnpackMirror",Flags);
         Directory.CreateDirectory(custom);
         try {
-            unpack.Invoke(null,new object[]{archive,Path.Combine(custom,"reject"),wrong,null,CancellationToken.None});
+            unpack.Invoke(null,new object[]{archive,Path.Combine(custom,"reject"),new String('0',64),null,CancellationToken.None});
             throw new Exception("unverified 7z accepted");
-        } catch(TargetInvocationException e) { Check(e.InnerException is InvalidDataException,"7z component hash mismatch rejected"); }
-        unpack.Invoke(null,new object[]{archive,custom,expected,null,CancellationToken.None});
+        } catch(TargetInvocationException e) { Check(e.InnerException is InvalidDataException,"7z archive hash mismatch rejected"); }
+        unpack.Invoke(null,new object[]{archive,custom,digest,null,CancellationToken.None});
         Check(File.Exists(Path.Combine(custom,"iPhoneMirror.Core.dll")) &&
             File.Exists(Path.Combine(custom,@"Wireless\licenses\SOURCE.md")) &&
             !Directory.Exists(custom+"-7z"), "7z unpacks verified components under a Unicode custom folder and cleans staging");

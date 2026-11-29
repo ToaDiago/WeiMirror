@@ -152,7 +152,7 @@ namespace MirrorDesk
                         Process.Start(new ProcessStartInfo(AppleDownloadDirectory) { UseShellExecute=true })?.Dispose();
                         break;
                     case "importApple":
-                        using(var picker=new OpenFileDialog { Filter="Official component ZIP (*.zip)|*.zip" })
+                        using(var picker=new OpenFileDialog { Filter=T("组件压缩包 (*.zip;*.7z)|*.zip;*.7z","Component archive (*.zip;*.7z)|*.zip;*.7z") })
                             if(picker.ShowDialog(this)==DialogResult.OK) { await Stop(); await apple.Shutdown(); engineRoot=await RuntimePack.PrepareAsync(picker.FileName,new Progress<RuntimeProgress>(ReportComponentProgress),lifetime.Token); Send("components",new { ready=true }); }
                         break;
                     case "chooseApple":

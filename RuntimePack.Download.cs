@@ -21,35 +21,11 @@ namespace MirrorDesk
     {
         const string MirrorName = "iPhoneMirror-v1.8.3-win-x64.7z";
         internal const string MirrorUrl = "https://gitcode.com/ToaDiago/new-project/releases/download/111/" + MirrorName;
-        const long MaxMirrorBytes = 512L * 1024 * 1024;
+        const string MirrorSha256 = "8b29f5fad9fe1d0d6b5d6e6b50a3c7ef82b7b4a40136d80ded0939084fd90e66";
+        const long MirrorBytes = 259721732;
         const string WrappedRoot = "iPhoneMirror-v1.8.3-win-x64";
         static readonly byte[] ZipSignature = { 0x50, 0x4b, 0x03, 0x04 };
         static readonly byte[] SevenZipSignature = { 0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c };
-        static readonly Lazy<IReadOnlyDictionary<string, string>> MirrorFileHashes =
-            new Lazy<IReadOnlyDictionary<string, string>>(ReadMirrorFileHashes);
-
-        static IReadOnlyDictionary<string, string> ReadMirrorFileHashes()
-        {
-            var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            using (var resource = typeof(RuntimePack).Assembly.GetManifestResourceStream("WeiMirror.AppleComponentHashes"))
-            {
-                if (resource == null) throw new InvalidDataException("The Apple component checksums are missing from this build.");
-                using (var reader = new StreamReader(resource))
-                {
-                    string line;
-                    while ((line = reader.ReadLine()) != null)
-                    {
-                        if (line.Length <= 66 || line.Substring(64, 2) != "  ")
-                            throw new InvalidDataException("The Apple component checksum list is invalid.");
-                        string name = line.Substring(66);
-                        if (IsSelectedFile(name)) files.Add(name, line.Substring(0, 64));
-                    }
-                }
-            }
-            if (!Files.All(files.ContainsKey)) throw new InvalidDataException("The Apple component checksum list is incomplete.");
-            return files;
-        }
-
         internal static string NormalizeSource(string preference)
         {
             return preference == "github" || preference == "gitcode" ? preference : "auto";
@@ -158,7 +134,7 @@ namespace MirrorDesk
                 {
                     Report(progress, 0, "正在连接 " + name + "…", "Connecting to " + name + "…");
                     DownloadArchive(new Uri(mirror ? MirrorUrl : ZipUrl), target, name, mirror, progress, cancel);
-                    if (mirror) UnpackMirror(target, stage, MirrorFileHashes.Value, progress, cancel);
+                    if (mirror) UnpackMirror(target, stage, MirrorSha256, progress, cancel);
                     else UnpackZip(target, stage, progress, cancel);
                     return;
                 }
@@ -168,7 +144,7 @@ namespace MirrorDesk
                     failures.Add(new InvalidOperationException(name + ": " + ex.Message, ex));
                     if (failures.Count == sources.Length) break;
                     TryDeleteStage(stage);
-                    Directory.CreateDirectory(stage);
+                    Directory.CreateDirectory(FileSystemPath(stage));
                 }
                 finally { TryDeleteFile(target); }
             }
@@ -179,7 +155,7 @@ namespace MirrorDesk
         static void DownloadArchive(Uri uri, string target, string name, bool mirror, IProgress<RuntimeProgress> progress, CancellationToken cancel)
         {
             var signature = mirror ? SevenZipSignature : ZipSignature;
-            long maximum = mirror ? MaxMirrorBytes : ZipBytes;
+            long maximum = mirror ? MirrorBytes : ZipBytes;
             var request = CreateRequest(uri, 20000, 60000);
             using (cancel.Register(request.Abort))
             {
@@ -190,10 +166,9 @@ namespace MirrorDesk
                     {
                         long expected = response.ContentLength;
                         if (response.StatusCode != HttpStatusCode.OK || response.ResponseUri.Scheme != Uri.UriSchemeHttps ||
-                            expected > maximum || (expected >= 0 && expected < signature.Length) ||
-                            (!mirror && expected >= 0 && expected != ZipBytes) || !HasSignature(input, signature))
+                            (expected >= 0 && expected != maximum) || !HasSignature(input, signature))
                             throw new InvalidDataException("The server did not return the expected component archive.");
-                        using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize))
+                        using (var output = new FileStream(FileSystemPath(target), FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize))
                         {
                             output.Write(signature, 0, signature.Length);
                             byte[] buffer = new byte[BufferSize];
@@ -213,7 +188,7 @@ namespace MirrorDesk
                                     Report(progress, Math.Min(75, percent), name + " 下载中：" + size, "Downloading from " + name + ": " + size);
                                 }
                             }
-                            if ((expected >= 0 && total != expected) || (!mirror && total != ZipBytes))
+                            if (total != maximum)
                                 throw new EndOfStreamException("The component archive download was interrupted.");
                         }
                     }
@@ -223,32 +198,37 @@ namespace MirrorDesk
             }
         }
 
-        static void UnpackMirror(string archive, string stage, IReadOnlyDictionary<string, string> fileHashes, IProgress<RuntimeProgress> progress, CancellationToken cancel)
+        static void UnpackMirror(string archive, string stage, string sha256, IProgress<RuntimeProgress> progress, CancellationToken cancel)
         {
-            using (var input = new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize))
+            Report(progress, 76, "正在校验 GitCode 7z 文件…", "Verifying the GitCode 7z archive…");
+            using (var input = new FileStream(FileSystemPath(archive), FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize))
             {
                 if (!HasSignature(input, SevenZipSignature))
                     throw new InvalidDataException("The GitCode archive is not a 7z file.");
+                input.Position = 0;
+                if (DigestStream(input, cancel) != sha256)
+                    throw new InvalidDataException("The GitCode archive does not match the expected SHA-256.");
                 string extracted = stage + "-7z";
                 try
                 {
-                    Directory.CreateDirectory(extracted);
-                    Report(progress, 76, "正在用 7-Zip 解压组件…", "Extracting components with 7-Zip…");
-                    ExtractSevenZip(archive, extracted, fileHashes.Keys, cancel);
+                    Directory.CreateDirectory(FileSystemPath(extracted));
+                    Report(progress, 80, "正在用 7-Zip 解压组件…", "Extracting components with 7-Zip…");
+                    var entries = Files.Concat(SupportFiles).Concat(new[] { "licenses/*", Wireless + "licenses/*" });
+                    ExtractSevenZip(archive, extracted, entries, cancel);
                     EnsureRegularEntries(extracted);
                     string wrapped = Path.Combine(extracted, WrappedRoot);
-                    string zip = Path.Combine(extracted, ZipName);
-                    string wrappedZip = Path.Combine(wrapped, ZipName);
-                    if (File.Exists(zip) || File.Exists(wrappedZip))
-                        UnpackZip(File.Exists(zip) ? zip : wrappedZip, stage, progress, cancel);
-                    else
+                    string root = HasLayout(wrapped) ? wrapped : extracted;
+                    Validate(root, true, cancel);
+                    foreach (string file in EnumerateExtractedFiles(root))
                     {
-                        string root = HasLayout(wrapped) ? wrapped : extracted;
-                        Validate(root, false);
-                        Report(progress, 80, "正在验证组件文件…", "Verifying component files…");
-                        CopyMirrorFiles(root, stage, fileHashes, cancel);
-                        Validate(stage, false);
+                        cancel.ThrowIfCancellationRequested();
+                        string name = file.Substring(root.Length + 1).Replace('\\', '/');
+                        if (!IsSelectedFile(name)) continue;
+                        string target = Path.Combine(stage, name);
+                        Directory.CreateDirectory(FileSystemPath(Path.GetDirectoryName(target)));
+                        File.Move(FileSystemPath(file), FileSystemPath(target));
                     }
+                    Validate(stage, false);
                 }
                 finally { TryDeleteStage(extracted); }
             }
@@ -259,7 +239,7 @@ namespace MirrorDesk
             string tool = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "7zip", "7zr.exe");
             if (!File.Exists(tool)) throw new FileNotFoundException("7-Zip is missing. Extract or reinstall the complete WeiMirror package.");
             cancel.ThrowIfCancellationRequested();
-            var entries = filenames.Concat(new[] { ZipName });
+            var entries = filenames;
             string filters = String.Join(" ", entries.Concat(entries.Select(entry => WrappedRoot + "/" + entry)));
             var start = new ProcessStartInfo(tool, "x -t7z -y -bd -bb0 -bso0 -bsp0 -o\"" + destination + "\" -- \"" + archive + "\" " + filters)
             {
@@ -288,33 +268,21 @@ namespace MirrorDesk
 
         static void EnsureRegularEntries(string directory)
         {
-            foreach (string entry in Directory.EnumerateFileSystemEntries(directory))
+            foreach (string entry in Directory.EnumerateFileSystemEntries(FileSystemPath(directory)))
             {
-                var attributes = File.GetAttributes(entry);
+                var attributes = File.GetAttributes(FileSystemPath(entry));
                 if ((attributes & FileAttributes.ReparsePoint) != 0)
                     throw new InvalidDataException("The GitCode archive contains a linked entry.");
                 if ((attributes & FileAttributes.Directory) != 0) EnsureRegularEntries(entry);
             }
         }
 
-        static void CopyMirrorFiles(string root, string stage, IReadOnlyDictionary<string, string> fileHashes, CancellationToken cancel)
+        static IEnumerable<string> EnumerateExtractedFiles(string root)
         {
-            foreach (var expected in fileHashes)
-            {
-                cancel.ThrowIfCancellationRequested();
-                string source = Path.Combine(root, expected.Key);
-                if (!File.Exists(source)) continue;
-                string target = Path.Combine(stage, expected.Key);
-                Directory.CreateDirectory(Path.GetDirectoryName(target));
-                using (var file = File.OpenRead(source))
-                {
-                    if (DigestStream(file, cancel) != expected.Value)
-                        throw new InvalidDataException("The GitCode component differs from the official package: " + expected.Key);
-                    file.Position = 0;
-                    using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                        file.CopyTo(output);
-                }
-            }
+            string path = FileSystemPath(root);
+            foreach (string file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+                yield return Path.Combine(root, file.Substring(path.Length + 1));
         }
+
     }
 }

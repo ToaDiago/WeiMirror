@@ -48,7 +48,7 @@
 
 应用、WebView2 loader 和 scrcpy 分别匹配所选架构；官方包中的 ADB 均为 x86，在 x64 / ARM64 上使用系统兼容能力。
 
-Apple 其他组件来自 iPhoneMirror v1.8.3。可以在「组件」页更改下载目录，并选择自动、GitHub（官方 ZIP，约 323 MiB）或 GitCode（7z）。也可以导入官方 ZIP 或选择现有目录。纯 32 位 Windows 的 Apple 模式不可用。Android 音频转发要求 Android 11+，USB 调试必须在设备端授权。
+Apple 其他组件来自 iPhoneMirror v1.8.3。可以在「组件」页更改下载目录，并选择自动、GitHub（官方 ZIP，约 323 MiB）或 GitCode（7z）。也可以导入官方 ZIP、镜像 7z 或选择现有目录。纯 32 位 Windows 的 Apple 模式不可用。Android 音频转发要求 Android 11+，USB 调试必须在设备端授权。
 
 ## 构建与安装包
 

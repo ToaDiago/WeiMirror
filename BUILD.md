@@ -9,8 +9,6 @@
 
 `packaging/Restore-Dependencies.ps1` 从官方 GitHub/NuGet 地址下载依赖，并校验固定 SHA-256。色彩工具的浏览器源码已包含在 `ui/vendor/material/` 中，无需在构建时安装 npm 包。第一次恢复依赖需要网络。
 
-构建缓存还会下载约 323 MiB 的官方 iPhoneMirror v1.8.3 ZIP，用于生成 GitCode 镜像的组件校验清单。成品只内嵌清单，用户可以独立从所选来源下载组件。
-
 ## 应用构建
 
 从项目根目录运行：

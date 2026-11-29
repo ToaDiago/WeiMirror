@@ -46,7 +46,7 @@ Microsoft Edge WebView2 Runtime is required. Installers contain Microsoft's sign
 
 The application, WebView2 loader and scrcpy match the selected architecture. The official packages use x86 ADB on all three architectures, relying on Windows compatibility support on x64 and ARM64.
 
-Android audio forwarding requires Android 11 or later and device-side debugging authorization. In Components, choose a download folder and select Auto, GitHub (the official ZIP, about 323 MiB), or GitCode (7z) for iPhoneMirror v1.8.3. You can also import the official ZIP or select an existing component directory. Apple mode is unavailable on pure 32-bit Windows.
+Android audio forwarding requires Android 11 or later and device-side debugging authorization. In Components, choose a download folder and select Auto, GitHub (the official ZIP, about 323 MiB), or GitCode (7z) for iPhoneMirror v1.8.3. You can also import the official ZIP or mirror 7z, or select an existing component directory. Apple mode is unavailable on pure 32-bit Windows.
 
 Installers use per-user storage in `%LOCALAPPDATA%\WeiMirror`. Portable builds contain `portable.flag` and keep settings, WebView2 data, Apple component caches and worker copies in their local `data/` directory. ADB authorization is managed by ADB and Android.
 

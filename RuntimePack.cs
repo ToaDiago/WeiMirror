@@ -55,6 +55,14 @@ namespace MirrorDesk
             return normalized.Length == 0 ? ComponentDownloadDirectory : normalized;
         }
 
+        // Older Windows configurations still require the extended syntax for long filesystem paths.
+        static string FileSystemPath(string path)
+        {
+            if (path.Length < 248 || path.StartsWith(@"\\?\", StringComparison.Ordinal)) return path;
+            string full = Path.GetFullPath(path).Replace('/', '\\');
+            return full.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + full.Substring(2) : @"\\?\" + full;
+        }
+
         internal static string PackageDirectory(Guid id)
         {
             return Path.Combine(ComponentDownloadDirectory, "v1.8.3-" + id.ToString("N"));
@@ -130,22 +138,24 @@ namespace MirrorDesk
             return Task.Run(() =>
             {
                 cancel.ThrowIfCancellationRequested();
-                Directory.CreateDirectory(ComponentDownloadDirectory);
+                Directory.CreateDirectory(FileSystemPath(ComponentDownloadDirectory));
                 string id = packageId.ToString("N");
                 string stage = Path.Combine(ComponentDownloadDirectory, ".unpack-" + id);
                 try
                 {
-                    Directory.CreateDirectory(stage);
+                    Directory.CreateDirectory(FileSystemPath(stage));
                     if (zipPathOrNull == null)
                     {
                         string downloadDirectory = GetDownloadDirectory(directory);
-                        Directory.CreateDirectory(downloadDirectory);
+                        Directory.CreateDirectory(FileSystemPath(downloadDirectory));
                         DownloadPackage(downloadDirectory, id, stage, preference, progress, cancel);
                     }
+                    else if (String.Equals(Path.GetExtension(zipPathOrNull), ".7z", StringComparison.OrdinalIgnoreCase))
+                        UnpackMirror(zipPathOrNull, stage, MirrorSha256, progress, cancel);
                     else UnpackZip(zipPathOrNull, stage, progress, cancel);
                     cancel.ThrowIfCancellationRequested();
                     string ready = PackageDirectory(packageId);
-                    Directory.Move(stage, ready);
+                    Directory.Move(FileSystemPath(stage), FileSystemPath(ready));
                     try { WritePointer(SelectedPointer, ready); }
                     catch { TryDeleteStage(ready); throw; }
                     Report(progress, 100, "投屏组件已就绪", "Components are ready.");
@@ -157,7 +167,7 @@ namespace MirrorDesk
 
         static void UnpackZip(string path, string stage, IProgress<RuntimeProgress> progress, CancellationToken cancel)
         {
-            using (var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize))
+            using (var source = new FileStream(FileSystemPath(path), FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize))
             {
                 VerifyArchive(source, progress, cancel);
                 using (var archive = new ZipArchive(source, ZipArchiveMode.Read, false))
@@ -196,12 +206,12 @@ namespace MirrorDesk
         {
             try
             {
-                if (String.IsNullOrWhiteSpace(root) || !Path.IsPathRooted(root) || !Directory.Exists(root)) return false;
-                if (!Files.All(name => File.Exists(Path.Combine(root, name)))) return false;
-                var version = FileVersionInfo.GetVersionInfo(Path.Combine(root, Driver));
+                if (String.IsNullOrWhiteSpace(root) || !Path.IsPathRooted(root) || !Directory.Exists(FileSystemPath(root))) return false;
+                if (!Files.All(name => File.Exists(FileSystemPath(Path.Combine(root, name))))) return false;
+                var version = FileVersionInfo.GetVersionInfo(FileSystemPath(Path.Combine(root, Driver)));
                 if (version.FileMajorPart == 1 && version.FileMinorPart == 8 && version.FileBuildPart == 3) return true;
                 // Older installer apphost file metadata can describe the .NET host. Accept the tagged changelog there.
-                string log = Path.Combine(root, Changelog);
+                string log = FileSystemPath(Path.Combine(root, Changelog));
                 return File.Exists(log) && File.ReadLines(log).Take(40)
                     .FirstOrDefault(line => line.StartsWith("## [") && !line.StartsWith("## [Unreleased]"))?.StartsWith("## [1.8.3]") == true;
             }
@@ -221,7 +231,7 @@ namespace MirrorDesk
         internal static void VerifyWirelessDirectory(string directory, CancellationToken cancel)
         {
             foreach (var item in WirelessHashes)
-                using (var stream = File.OpenRead(Path.Combine(directory, item.Key)))
+                using (var stream = File.OpenRead(FileSystemPath(Path.Combine(directory, item.Key))))
                     if (DigestStream(stream, cancel) != item.Value)
                         throw new InvalidDataException("无线组件校验失败（" + item.Key + "），请导入官方 v1.8.3 ZIP。");
         }
@@ -266,9 +276,9 @@ namespace MirrorDesk
             {
                 string path = Path.GetFullPath(Path.Combine(stage, item.Key));
                 if (!path.StartsWith(safePrefix, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("组件路径超出目标目录。");
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                Directory.CreateDirectory(FileSystemPath(Path.GetDirectoryName(path)));
                 using (var input = item.Value.Open())
-                using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize))
+                using (var output = new FileStream(FileSystemPath(path), FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize))
                 {
                     int count;
                     while ((count = input.Read(buffer, 0, buffer.Length)) != 0)
@@ -363,12 +373,12 @@ namespace MirrorDesk
         { if (progress != null) progress.Report(new RuntimeProgress(percent, message, englishMessage)); }
         static void TryDeleteFile(string file)
         {
-            try { File.Delete(file); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { File.Delete(FileSystemPath(file)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         static void TryDeleteStage(string path)
         {
             // Only the freshly assigned, private GUID staging directories are passed here.
-            try { if (Directory.Exists(path)) Directory.Delete(path, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { string folder = FileSystemPath(path); if (Directory.Exists(folder)) Directory.Delete(folder, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 }
