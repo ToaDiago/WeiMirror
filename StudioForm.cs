@@ -231,7 +231,8 @@ namespace MirrorDesk
             }
             await EnsureApple();
             if(settings.Transport=="wireless") {
-                await apple.Call("listen","name",settings.ReceiverName,"width",settings.NativeResolution ? 5120 : settings.Width,"height",settings.NativeResolution ? 2880 : settings.Height,"fps",Math.Min(60,settings.Fps));
+                var profile = settings.AirPlayDisplayProfile();
+                await apple.Call("listen","name",settings.ReceiverName,"width",profile.Width,"height",profile.Height,"fps",profile.Fps);
                 listening=true; SetStatus("AirPlay 已开启，在设备的屏幕镜像中选择 "+settings.ReceiverName,"AirPlay is ready. Select "+settings.ReceiverName); return;
             }
             if(String.IsNullOrWhiteSpace(settings.Serial)) throw new InvalidOperationException(T("请刷新并选择一台已信任的设备。","Refresh and select a trusted device."));

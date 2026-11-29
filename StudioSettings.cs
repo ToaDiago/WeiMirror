@@ -9,6 +9,7 @@ namespace MirrorDesk
 {
     public sealed class StudioSettings
     {
+        static readonly int[] ResolutionWidths = { 1280, 1920, 2560, 3840 };
         public string Language { get; set; } = DefaultLanguage();
         static string DefaultLanguage()
         {
@@ -59,8 +60,14 @@ namespace MirrorDesk
             AudioBuffer = Clamp(AudioBuffer, 5, 200);
             AudioOutputBuffer = Clamp(AudioOutputBuffer, 5, 100);
             VideoBuffer = Clamp(VideoBuffer, 0, 200);
-            Width = Clamp(Width, 320, 7680) / 2 * 2;
-            Height = Clamp(Height, 240, 4320) / 2 * 2;
+            int edge = Math.Max(Width, Height);
+            if (edge <= 0) edge = 1920;
+            int presetWidth = ResolutionWidths[0];
+            foreach (int candidate in ResolutionWidths)
+                if (Math.Abs((long)candidate - edge) < Math.Abs((long)presetWidth - edge))
+                    presetWidth = candidate;
+            Width = presetWidth;
+            Height = presetWidth * 9 / 16;
             Fps = Clamp(Fps, 15, 120);
             Serial = Serial ?? "";
             RecordPath = RecordPath ?? "";
@@ -70,6 +77,15 @@ namespace MirrorDesk
             if(PreviewLayout.Length>512) PreviewLayout="";
             if (RecordPath.Length > 1024 || (RecordPath.Length > 0 && !Path.IsPathRooted(RecordPath))) RecordPath = "";
         }
+
+        internal WirelessProfile AirPlayDisplayProfile()
+        {
+            int fps = Math.Min(Fps, 60);
+            if (NativeResolution)
+                return fps <= 30 ? WirelessProfile.Find(1280, 720, 30) : WirelessProfile.Find(1920, 1080, 60);
+            return WirelessProfile.Find(Width, Height, fps) ?? WirelessProfile.Custom(Width, Height, fps);
+        }
+
         static int Clamp(int value, int min, int max) { return Math.Max(min, Math.Min(max, value)); }
     }
 

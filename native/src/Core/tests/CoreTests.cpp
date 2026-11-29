@@ -458,13 +458,22 @@ void test_usb_projection_modes() {
     const auto airplay = make_usb_display_configuration(
         UsbProjectionMode::AirPlay, 1206, 2622);
     check(!airplay.session_options.demo_mode, "AirPlay mode disables Valeria");
-    check(airplay.session_options.requested_width == 1206 &&
-        airplay.session_options.requested_height == 2622,
-        "AirPlay mode requests native portrait dimensions");
+    check(airplay.session_options.requested_width == 1176 &&
+        airplay.session_options.requested_height == 2560,
+        "automatic USB fits a tall portrait display inside the 2K envelope");
     check(airplay.adaptive_reconfiguration,
         "AirPlay mode enables adaptive display reconfiguration");
     check(contains_ascii(initial_hpd1(airplay.session_options), "DisplaySize"),
         "AirPlay HPD1 contains DisplaySize");
+
+    const auto hd_airplay = make_usb_display_configuration(UsbProjectionMode::AirPlay, 1080, 1920);
+    check(hd_airplay.session_options.requested_width == 1440 &&
+        hd_airplay.session_options.requested_height == 2560,
+        "automatic USB raises a 1080p portrait capability request to 2K");
+    const auto landscape_airplay = make_usb_display_configuration(UsbProjectionMode::AirPlay, 1920, 1080);
+    check(landscape_airplay.session_options.requested_width == 2560 &&
+        landscape_airplay.session_options.requested_height == 1440,
+        "automatic USB uses the corresponding landscape 2K capability request");
 
     const auto custom_airplay = make_usb_display_configuration(
         UsbProjectionMode::AirPlay, 1206, 2622, 1920, 1080);

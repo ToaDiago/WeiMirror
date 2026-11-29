@@ -176,6 +176,22 @@ NativeDisplaySize native_display_size(std::wstring_view product_type) noexcept {
     return {1206, 2622};
 }
 
+NativeDisplaySize adaptive_usb_display_size(std::uint32_t width, std::uint32_t height) noexcept {
+    if (width == 0 || height == 0) return {1440, 2560};
+    const bool landscape = width >= height;
+    const std::uint32_t limit_width = landscape ? 2560U : 1440U;
+    const std::uint32_t limit_height = landscape ? 1440U : 2560U;
+    const auto even = [](std::uint64_t dimension) {
+        return std::max(2U, static_cast<std::uint32_t>(dimension) & ~1U);
+    };
+    // DisplaySize is a request to the sender. Fit the 2K envelope while
+    // keeping the detected display aspect and even video dimensions.
+    if (static_cast<std::uint64_t>(width) * limit_height >=
+        static_cast<std::uint64_t>(height) * limit_width)
+        return {limit_width, even(static_cast<std::uint64_t>(height) * limit_width / width)};
+    return {even(static_cast<std::uint64_t>(width) * limit_height / height), limit_height};
+}
+
 bool same_video_decoder_configuration(const coremedia::FormatDescription& left,
     const coremedia::FormatDescription& right) noexcept {
     const auto& left_color = left.color;
@@ -733,8 +749,14 @@ UsbDisplayConfiguration make_usb_display_configuration(UsbProjectionMode mode,
         break;
     case UsbProjectionMode::AirPlay:
         options.demo_mode = false;
-        options.requested_width = requested_width != 0 ? requested_width : native_width;
-        options.requested_height = requested_height != 0 ? requested_height : native_height;
+        if (requested_width == 0 && requested_height == 0) {
+            const auto target = adaptive_usb_display_size(native_width, native_height);
+            options.requested_width = target.width;
+            options.requested_height = target.height;
+        } else {
+            options.requested_width = requested_width != 0 ? requested_width : native_width;
+            options.requested_height = requested_height != 0 ? requested_height : native_height;
+        }
         configuration.adaptive_reconfiguration = true;
         break;
     case UsbProjectionMode::Aisi:
@@ -1305,7 +1327,6 @@ void CaptureSession::run(std::stop_token stop_token) noexcept {
     };
 
     try {
-        bool quicktime_open_recovered{};
         bool newly_activated_libusb0{};
         if (usb_backend_ == UsbBackend::LibUsb0) {
             bool quicktime_activation_requested{};
@@ -2304,24 +2325,23 @@ void CaptureSession::run(std::stop_token stop_token) noexcept {
             if (adaptive_display && probed_size != 0 && !display_reconfigure_pending) {
                 const auto probed_width = static_cast<std::uint32_t>(probed_size >> 32U);
                 const auto probed_height = static_cast<std::uint32_t>(probed_size);
+                const auto target = adaptive_usb_display_size(probed_width, probed_height);
                 native_portrait_size_.store(
-                    detail::pack_video_dimensions(probed_width, probed_height),
+                    detail::pack_video_dimensions(target.width, target.height),
                     std::memory_order_release);
-                const std::uint32_t activation_width = quicktime_open_recovered ? 1080U : probed_width;
-                const std::uint32_t activation_height = quicktime_open_recovered ? 1920U : probed_height;
-                protocol.set_demo_mode(false);
-                for (const auto& request : protocol.begin_display_reconfigure(
-                    activation_width, activation_height))
-                    usb->write(request, 1000);
-                display_reconfigure_pending = true;
-                display_release_seen = false;
-                display_reconfigure_landscape = false;
-                display_release_deadline = std::chrono::steady_clock::now() +
-                    std::chrono::milliseconds(1200);
-                logging::write(std::format(
-                    "display valeria_probe disable target={}x{} probed_native={}x{} recovery_fallback={}",
-                    activation_width, activation_height, probed_width, probed_height,
-                    quicktime_open_recovered));
+                if (target.width != probed_width || target.height != probed_height) {
+                    protocol.set_demo_mode(false);
+                    for (const auto& request : protocol.begin_display_reconfigure(target.width, target.height))
+                        usb->write(request, 1000);
+                    display_reconfigure_pending = true;
+                    display_release_seen = false;
+                    display_reconfigure_landscape = false;
+                    display_release_deadline = std::chrono::steady_clock::now() +
+                        std::chrono::milliseconds(1200);
+                    logging::write(std::format(
+                        "display adaptive_2k target={}x{} probed={}x{}",
+                        target.width, target.height, probed_width, probed_height));
+                }
             }
             if (display_reconfigure_pending && display_release_seen) {
                 const auto native_size = read_native_portrait_size();

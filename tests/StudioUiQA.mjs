@@ -39,6 +39,18 @@ try{
     }
   }
   await page.evaluate(({base})=>window.WeiMirrorUI.receive({kind:'init',data:{settings:{...base,Language:'en',Design:'material',ColorMode:'light'},version:'2.0.0',androidAvailable:true,appleAvailable:true,componentsReady:false}}),{base});
+  await page.locator('[data-route=media]').click();
+  const resolution=page.locator('#resolution-preset');
+  assert.equal(await resolution.count(),1,'resolution is a single preset control');checks++;
+  assert.deepEqual(await resolution.locator('option').allTextContents(),['720p','1080p','2K (1440p)','4K (2160p)']);checks++;
+  assert.equal(await page.locator('#width,#height').count(),0);checks++;
+  assert.ok(await resolution.isDisabled(),'automatic resolution disables manual presets');checks++;
+  await page.locator('[data-setting=NativeResolution]').uncheck();
+  await resolution.selectOption('1440');
+  await page.waitForFunction(()=>window.bridgeMessages.some(m=>m.action==='save' && m.settings.Width===2560 && m.settings.Height===1440 && m.settings.NativeResolution===false));
+  checks++;
+  await page.locator('[data-setting=NativeResolution]').check();
+  assert.ok(await resolution.isDisabled());checks++;
   await page.evaluate(()=>window.WeiMirrorUI.navigate('home'));
   await page.locator('[data-platform=android]').click();
   await page.locator('[data-transport=wireless]').click();
