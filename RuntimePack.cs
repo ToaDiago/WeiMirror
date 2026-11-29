@@ -36,7 +36,7 @@ namespace MirrorDesk
         const string ManagedPointer = "pack-v1.8.3.txt";
         const string ExternalPointer = "external-v1.8.3.txt";
 
-        static readonly string DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WeiMirror");
+        static readonly string DataDir = Path.GetFullPath(Environment.GetEnvironmentVariable("WEIMIRROR_DATA_ROOT") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WeiMirror"));
         public static string ComponentDownloadDirectory { get { return Path.Combine(DataDir, "packs"); } }
         internal static string PackageDirectory(Guid id)
         {

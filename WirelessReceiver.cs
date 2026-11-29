@@ -40,6 +40,12 @@ namespace MirrorDesk
         {
             return Array.Find(Choices,p=>p.Width==width && p.Height==height && p.Fps==fps);
         }
+        internal static WirelessProfile Custom(int width,int height,int fps)
+        {
+            if(width<320 || width>7680 || height<240 || height>4320 || width%2!=0 || height%2!=0 || fps<15 || fps>60)
+                throw new ArgumentException("AirPlay size must be even, 320–7680 × 240–4320, 15–60 fps.");
+            return new WirelessProfile(7,width,height,fps,true);
+        }
         public override string ToString()
         {
             if (Height==2880) return "高清自动 · 60 fps（推荐）";
@@ -53,6 +59,7 @@ namespace MirrorDesk
         private const string HostFile = "iPhoneMirror.WirelessHost.exe";
         internal const string AirPlay720Directory = "WEIMIRROR_720_RECEIVER_DIRECTORY";
         internal const string AirPlayProfileIndex = "WEIMIRROR_AIRPLAY_PROFILE";
+        internal const string AirPlayCustomProfile = "WEIMIRROR_AIRPLAY_CUSTOM";
         private static readonly string[] WirelessRuntimeFiles = {
             "airplay2dll.dll", "avcodec-58.dll", "avutil-56.dll",
             "dnssd.dll", "swresample-3.dll", "swscale-5.dll"
@@ -80,8 +87,17 @@ namespace MirrorDesk
 
         public void StartWireless(string receiverName, int width, int height, int fps)
         {
+            StartWirelessInternal(receiverName,width,height,fps,false);
+        }
+        public void StartWirelessConfigured(string receiverName, int width, int height, int fps)
+        {
+            StartWirelessInternal(receiverName,width,height,fps,true);
+        }
+        void StartWirelessInternal(string receiverName, int width, int height, int fps, bool allowCustom)
+        {
             string name = ValidateReceiverName(receiverName);
             var profile=WirelessProfile.Find(width,height,fps);
+            if(profile==null && allowCustom) profile=WirelessProfile.Custom(width,height,fps);
             if (profile==null)
                 throw new ArgumentException("请选择支持的 AirPlay 分辨率和帧率。");
 
@@ -107,15 +123,18 @@ namespace MirrorDesk
                     // The core accepts a fixed set of profiles. The child owns the actual SDK advertisement.
                     string inherited = Environment.GetEnvironmentVariable(AirPlay720Directory);
                     string inheritedProfile = Environment.GetEnvironmentVariable(AirPlayProfileIndex);
+                    string inheritedCustom = Environment.GetEnvironmentVariable(AirPlayCustomProfile);
                     try {
                         Environment.SetEnvironmentVariable(AirPlay720Directory, directory);
                         Environment.SetEnvironmentVariable(AirPlayProfileIndex,
                             profile.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        Environment.SetEnvironmentVariable(AirPlayCustomProfile, profile.Id==7 ? width+","+height+","+fps : null);
                         Check(im_wireless_receiver_start_ex(name, typeof(MirrorCore).Assembly.Location,
                             1280,720,30), "启动 " + profile + " AirPlay 接收");
                     } finally {
                         Environment.SetEnvironmentVariable(AirPlay720Directory,inherited);
                         Environment.SetEnvironmentVariable(AirPlayProfileIndex,inheritedProfile);
+                        Environment.SetEnvironmentVariable(AirPlayCustomProfile,inheritedCustom);
                     }
                 } else {
                     Check(im_wireless_receiver_start_ex(name, host, (uint)width, (uint)height,

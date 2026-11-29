@@ -31,6 +31,9 @@ namespace MirrorDesk
         bool showToolbar;
         bool closePending, controllerClosing, snapshotAvailable, snapshotBusy, layingOut;
         string currentStats = "", snapshotMessage = "";
+        bool english;
+        string sourceCaption;
+        string Ui(string zh,string en) { return english ? en : zh; }
         Rectangle previousBounds;
         FormWindowState previousState;
 
@@ -63,9 +66,9 @@ namespace MirrorDesk
             {
                 if (TopMost == value) return;
                 TopMost = value;
-                pin.Text = value ? "已置顶" : "置顶";
+                pin.Text = value ? Ui("已置顶","Pinned") : Ui("置顶","Pin");
                 StyleButton(pin,value);
-                tips.SetToolTip(pin,value ? "取消窗口置顶" : "让画面显示在其他窗口之上");
+                tips.SetToolTip(pin,value ? Ui("取消窗口置顶","Unpin window") : Ui("让画面显示在其他窗口之上","Keep the mirror above other windows"));
                 PinChanged?.Invoke(this,EventArgs.Empty);
             }
         }
@@ -226,8 +229,8 @@ namespace MirrorDesk
         {
             int gap=Math.Max(5,Font.Height/4), outer=2*gap, h=Font.Height+3*gap;
             int icon=pin.Image==null ? Font.Height : pin.Image.Width;
-            int pinWidth=TextRenderer.MeasureText("已置顶",Font).Width+icon+3*gap;
-            int other=TextRenderer.MeasureText("截图",Font).Width+icon+3*gap;
+            int pinWidth=TextRenderer.MeasureText(Ui("已置顶","Pinned"),Font).Width+icon+3*gap;
+            int other=Math.Max(TextRenderer.MeasureText(snapshot.Text,Font).Width,TextRenderer.MeasureText(full.Text,Font).Width)+icon+3*gap;
             int aspectWidth=TextRenderer.MeasureText(aspect.Text,Font).Width+icon+3*gap;
             int group=pinWidth+2*other+aspectWidth+3*gap, available=Math.Max(1,width-2*outer);
             bool stacked=available<group+gap+TextRenderer.MeasureText("2732 × 2048   59.9 fps",stats.Font).Width;
@@ -311,7 +314,22 @@ namespace MirrorDesk
 
         public void SetSource(string name)
         {
-            Text = String.IsNullOrWhiteSpace(name) ? "微映投屏" : name + " · 微映投屏";
+            sourceCaption=name;
+            Text = String.IsNullOrWhiteSpace(name) ? Ui("微映投屏","WeiMirror") : name + Ui(" · 微映投屏"," · WeiMirror");
+        }
+        internal void UseEnglish(bool value)
+        {
+            english=value;
+            pin.Text=Pinned ? Ui("已置顶","Pinned") : Ui("置顶","Pin");
+            snapshot.Text=Ui("截图","Screenshot");full.Text=Ui("全屏","Fullscreen");aspect.Text=Ui("跟随比例","Keep aspect");
+            pin.AccessibleDescription=Ui("切换画面窗口置顶","Toggle always on top");
+            snapshot.AccessibleDescription=Ui("将当前画面保存为 PNG，快捷键 Ctrl+S","Save a PNG screenshot · Ctrl+S");
+            full.AccessibleDescription=Ui("切换全屏，快捷键 F11","Toggle fullscreen · F11");
+            aspect.AccessibleName=Ui("窗口随画面比例调整","Keep the device aspect ratio");
+            tips.SetToolTip(pin,Ui("切换画面窗口置顶","Toggle always on top"));
+            tips.SetToolTip(full,Ui("全屏 F11，退出全屏 Esc","Fullscreen: F11 · Exit: Esc"));
+            tips.SetToolTip(snapshot,Ui("保存当前画面为 PNG  ·  Ctrl+S","Save current frame as PNG · Ctrl+S"));
+            UpdateAspectButton();SetSource(sourceCaption);LayoutTools();
         }
 
         public void SetStats(string text)

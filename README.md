@@ -1,50 +1,83 @@
-# 微映 WeiMirror
+# 微映 WeiMirror Studio
 
-微映是一款运行在 Windows 上的 iPad、iPhone 投屏接收程序，支持 USB 数据线和无线 AirPlay。主界面用于连接设备和查看接收状态，收到画面后会打开独立的投屏窗口。
+**2.0 Preview 1** 是 Windows 上面向 Android、iPhone 和 iPad 的本地投屏工作台，提供简体中文与 English，以及 Material 3 / 液态玻璃两种可切换界面。
 
-[下载最新版 WeiMirror.exe](https://github.com/ToaDiago/WeiMirror/releases/latest/download/WeiMirror.exe) · [v1.5.0 发布说明](https://github.com/ToaDiago/WeiMirror/releases/tag/v1.5.0)
+[English](README.en.md) · [下载 2.0 Preview 1](https://github.com/ToaDiago/WeiMirror/releases/tag/v2.0.0-preview.1) · [快速开始](docs/QUICKSTART.md) · [问题反馈](https://github.com/ToaDiago/WeiMirror/issues)
 
-## 界面
+![Material 3 投屏工作台](docs/assets/material-light.png)
 
-USB 和 AirPlay 切换使用带折射的玻璃选中层，并在按下时提供反馈。选中「无线 AirPlay」后，可在主页直接调整清晰度并查看接收端名称。接收状态和「显示投屏窗口」位于同一工作区底部。主窗口较宽时，设置分类显示在侧栏，较窄时切换到顶部。
+## 下载
 
-点右上角的「设置」或按 `Ctrl+,` 在主窗口内切换到设置页。点「返回投屏」或按 `Esc` 回到控制台。页面切换带有短过渡，Windows 关闭动画效果时直接切换。字号默认 100%，可在「外观」选择主题、深色模式、字体、字号和小、中、大三档界面尺寸。
+| Windows 架构 | Inno Setup 安装版 | 解压即用便携版 |
+| --- | --- | --- |
+| x64（大多数 Intel / AMD 电脑） | [WeiMirror_setup_x64.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_x64.exe) | [WeiMirror_portable_x64.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_x64.zip) |
+| x86（32 位） | [WeiMirror_setup_x86.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_x86.exe) | [WeiMirror_portable_x86.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_x86.zip) |
+| ARM64 | [WeiMirror_setup_arm.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_arm.exe) | [WeiMirror_portable_arm.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_arm.zip) |
 
-「外观」提供经典、太空、冰川、日落、薄荷、琥珀、玫瑰和石墨主题。选择「自定义」可以分别设定强调色和深浅两种背景色，配色会保存在本机。
+[完整构建源码](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror.Source.zip) · [SHA-256 校验清单](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/SHA256SUMS.txt) · [本版验证记录与限制](docs/VALIDATION-2.0.md)
 
-## 功能
+这是预发布版本。音视频缓冲策略已经修改并经过队列测试，**尚未测得真实手机到有线耳机的端到端延迟**。请勿将界面里的 20 ms 缓冲理解为总延迟。
 
-- 支持 USB 投屏及同一台设备断线后自动重连。
-- 支持 AirPlay 无线屏幕镜像，默认使用高清自动。也可选择 1080p60、720p30、540p30，以及试验性的 720p60 和 2K60（2560 × 1440）。
-- 投屏窗口可置顶、全屏、跟随设备横竖屏调整，并记住上次窗口位置。
-- 可选择是否在电脑播放声音，也可以将当前画面保存为原分辨率 PNG。
-- 提供连接阶段与常见故障提示，以及用于记录端到端延迟的离线测试页。
+## 工作台
 
-预览工具栏默认收起。鼠标移到画面上沿可以显示，按 `F8` 可切换「始终显示投屏工具栏」。画面窗口按 `F11` 切换全屏，`Esc` 退出全屏，`Ctrl+S` 截图，`Ctrl+R` 切换跟随画面比例。
+左侧导航包含投屏工作台、音视频、外观与配色、组件、工具与关于。工作台直接切换 Apple / Android 与 USB / 无线连接；画面保留独立窗口，避免复杂界面绘制阻塞音视频接收。
 
-## 使用
+- **Android**：集成官方 scrcpy 5.0.1 和 ADB。支持 USB、无线调试配对/连接、音视频转发、键鼠控制、MKV 录制、截图、熄屏、保持唤醒、窗口置顶及只读模式。
+- **Apple**：USB 与 AirPlay 使用独立 x64 工作进程。支持预览、置顶、全屏、截图、跟随比例、窗口位置保存和同一 USB 设备断线重连。
+- **音视频**：Android 可以设置视频/音频码率、编码、分辨率最长边、帧率与额外缓冲；Apple 可以设置接收端音频缓冲及协商分辨率上限，发送端编码码率由设备决定。
 
-需要 Windows 10 或 11 x64，以及 iPad 或 iPhone。首次运行时，点「准备投屏组件」可以在主窗口内选择在线下载、导入官方便携 ZIP 或使用已有目录。在「设置 → 组件」中可以查看组件目录和管理 USB 驱动。
+实际尺寸、帧率和延迟仍取决于设备、编码器、驱动及网络。缓冲值不是端到端延迟保证。
 
-- **无线投屏**：让电脑和设备连接同一局域网，在微映中开启 AirPlay 接收，然后在设备的「屏幕镜像」中选择接收端。
-- **USB 投屏**：用支持数据传输的线连接并解锁设备，按需在设备上确认信任，选择设备后开始投屏。程序提供 USB 驱动管理入口。
+## 两种外观，共享配色
 
-接收端名称、电脑音频和投屏工具栏在「设置 → 投屏」中调整。
+默认 Material 3 使用色调表面、圆角容器和明确导航。液态玻璃使用流体色块背景、背景高斯模糊、边缘折射及高光，文字和图标保持清晰。二者共用 Google 官方 Material Color Utilities 0.4.0 的 HCT 配色，可选择 12 组种子预设、自选色、图片取色或桌面壁纸取色。
 
-「高清自动」向设备请求更高的画质上限。接收状态和预览工具栏会显示实际解码的分辨率和帧率。试验档的效果取决于设备和网络，可在「设置 → 工具与关于」打开延迟测试页记录结果，也可导出离线测试页和完整源码。设备端的声音输出由系统和应用决定。
+支持浅色、深色、跟随系统、减少动效与高对比度环境；最小化时暂停背景动效。品牌图标的 SVG 源文件及多尺寸 ICO 生成脚本在 `branding/`。
 
-## 从源码构建
+![液态玻璃深色界面](docs/assets/glass-dark.png)
 
-源码构建需要 Windows x64、PowerShell 7、.NET Framework 4.8，以及带 CMake、Ninja 和 Windows SDK 的 Visual Studio C++ Build Tools。进入项目目录后运行：
+## 系统与架构
 
-```powershell
-./build.ps1
-```
+| 包 | 桌面应用 / 安卓组件 | Apple 组件 | 运行时 |
+| --- | --- | --- | --- |
+| x64 | x64 | 独立 x64 工作进程 | Windows 10/11、.NET Framework 4.8 |
+| x86 | x86 | 仅在 64 位 Windows 上可用 | Windows 10/11、.NET Framework 4.8 |
+| arm | 原生 ARM64 | Windows 11 的 x64 工作进程；USB 驱动须实测 | Windows 11 ARM64、.NET Framework 4.8.1 |
 
-生成的程序位于 `bin/WeiMirror.exe`，完整源码归档位于 `bin/WeiMirror.Source.zip`，也可在程序中导出。组件位置、官方组件版本和 SHA-256 等详细信息见 [BUILD.md](BUILD.md)。
+界面需要 Microsoft Edge WebView2 Runtime。安装包会在缺少时使用微软签名的引导程序准备运行时；便携包提供同一引导程序。首次安装运行时需要网络。scrcpy 的三种架构包分别来自官方发布，非改名模拟架构。
 
-## 来源与许可证
+Apple 其他组件仍由原始、固定 SHA-256 的 iPhoneMirror v1.8.3 包准备，首次下载约 323 MiB，也可以导入 ZIP 或选择现有目录。纯 32 位 Windows 的 Apple 模式不可用。Android 音频转发要求 Android 11+，USB 调试必须在设备端授权。
 
-微映使用 [iPhoneMirror v1.8.3](https://github.com/RayrenSX/iPhoneMirror/tree/v1.8.3) 的投屏组件。微映按 [GPL-3.0-only](LICENSE.txt) 授权，组件来源和第三方许可说明见 [NOTICE.txt](NOTICE.txt)。
+## 构建与安装包
 
-AirPlay、iPad 和 iPhone 是 Apple 的商标。微映是独立项目。
+构建依赖、工作进程协议、测试及打包命令见 [BUILD.md](BUILD.md)。Inno Setup 生成 `WeiMirror_setup_x64.exe`、`WeiMirror_setup_x86.exe`、`WeiMirror_setup_arm.exe`；对应便携版为 `WeiMirror_portable_*.zip`。
+
+安装版偏好与日志保存在 `%LOCALAPPDATA%\WeiMirror`；带 `portable.flag` 的便携版将设置、WebView2 数据、Apple 组件缓存与工作副本保存在当前目录的 `data/`。ADB 自身的设备授权由 ADB 与 Android 系统管理。
+
+用户协议在 `packaging/User-Agreement.zh-CN.txt` 与 `User-Agreement.en.txt`，并包含在安装向导、便携包和软件内。完整源码归档也嵌入软件，可在工具页导出。
+
+## 验证边界
+
+界面布局、双语、配色、参数构造、队列策略、协议、工作进程及打包可通过自动检查。真实 Android / iOS 设备的编码支持、USB 驱动、ARM64 硬件及实际端到端音视频延迟仍需实机验证。Preview 不代表这些场景已经实测通过。
+
+## 仓库导航
+
+| 位置 | 内容 |
+| --- | --- |
+| `ui/` | 内嵌双主题界面、双语字典及官方配色模块 |
+| `StudioForm.cs` / `StudioSettings.cs` | 桌面桥接、会话和偏好 |
+| `AndroidReceiver.cs` / `EngineWorker.cs` | Android 控制及独立 Apple 工作进程 |
+| `native/` | 可构建 Apple Core、音频队列和协议测试 |
+| `packaging/` | 固定依赖恢复、Inno 脚本和中英用户协议 |
+| `branding/` | 原创图标 SVG、PNG 及 ICO 生成脚本 |
+| `tests/` | UI、接收器、参数、工作进程及原生窗口检查 |
+| `docs/` | 快速开始、本版验证记录和界面截图 |
+| `.github/ISSUE_TEMPLATE/` | 问题和功能建议模板 |
+
+构建缓存和二进制成品不进入源码目录；安装包保存在 GitHub Releases。开发说明见 [BUILD.md](BUILD.md)，修改记录见 [CHANGELOG.md](CHANGELOG.md)，贡献说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。早期 WeiMirror 的提交历史保留，原发布位于 [ToaDiago/WeiMirror](https://github.com/ToaDiago/WeiMirror/releases)。
+
+## 来源与许可
+
+WeiMirror 与修改后的 Apple Core 按 GPL-3.0-only 提供。scrcpy 与 Material Color Utilities 等组件保留自身许可证。完整来源、固定版本和设计参考见 `NOTICE.txt`、`packaging/Third-Party-Sources.txt` 及 `native/SOURCE.md`。
+
+Android、Apple、AirPlay、Microsoft 等商标属于各自权利人；微映是独立项目。

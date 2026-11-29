@@ -381,10 +381,10 @@ std::shared_ptr<const media::DecodedFrame> WirelessClientStream::latest_frame() 
 std::shared_ptr<const media::DecodedFrame> WirelessClientStream::next_render_frame() {
     std::scoped_lock lock(mutex_);
     if (render_queue_.empty()) return nullptr;
-    auto frame = render_queue_.size() > 2 ? std::move(render_queue_.back())
-                                          : std::move(render_queue_.front());
-    if (render_queue_.size() > 2) render_queue_.clear();
-    else render_queue_.pop_front();
+    // These frames are already decoded. Present the freshest frame directly;
+    // retaining two decoded frames added up to two refresh intervals of lag.
+    auto frame = std::move(render_queue_.back());
+    render_queue_.clear();
     return frame;
 }
 

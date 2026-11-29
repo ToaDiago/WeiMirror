@@ -1,0 +1,30 @@
+WeiMirror User Agreement and Open-Source Notice
+Version: 2.0 · Date: 2026-11-29
+
+1. Purpose
+WeiMirror mirrors video and audio from an Android device, iPhone or iPad that you are authorized to use to your own Windows computer. It also provides supported control, screenshot and recording features. Connect only devices that you own or are authorized to access, and observe applicable law, content permissions and your organization's policies.
+
+2. Open-source licensing
+WeiMirror is licensed under GNU General Public License version 3 only (GPL-3.0-only). The complete license is in LICENSE.txt. Corresponding source accompanies this version and can be exported from the application. This agreement does not limit or replace your rights to use, study, modify or redistribute the software under the GPL. The applicable open-source license prevails in a conflict.
+scrcpy, ADB, FFmpeg, SDL, Material Color Utilities, WebView2 and the Apple receiver components retain their own licenses and notices. See NOTICE.txt and the included licenses and scrcpy directories.
+
+3. Device access and connections
+Android requires you to enable the relevant debugging features and authorize the computer. Apple USB connections may require device trust and compatible drivers. Wireless connections require you to select and authorize a receiver. WeiMirror does not bypass device locks, authorization, content protection or system security. You can revoke debugging or trust permissions on the device after using a shared computer.
+
+4. Content, files and privacy
+WeiMirror processes mirrored content locally and has no feature that automatically uploads screen or audio content to a cloud service. Screenshots, recordings and settings are stored at your chosen locations or in local user storage. Diagnostic logs are shared only when you export and provide them yourself. Logs may contain device names, connection addresses, component paths and error details; review them before sharing.
+Downloading components, opening the project page or installing dependencies connects to the corresponding official services. System and third-party runtimes also remain subject to their own licenses and privacy terms.
+
+5. Screenshots and recordings
+Confirm that you have permission before taking screenshots or recording, and protect personal, meeting and business information. Protected content may not be displayed or saved. Unexpected exits, device disconnections, insufficient disk space or driver errors can leave incomplete files. Save important material promptly.
+
+6. Compatibility and preview versions
+Features depend on the device OS, encoders, drivers, network and architecture. Android audio forwarding requires a supported OS version. Apple components require 64-bit Windows; x64 components and USB drivers on ARM64 need hardware validation. Buffer and resolution settings do not guarantee an actual latency or output specification. Versions labeled Preview are provided for compatibility feedback.
+
+7. No additional warranty
+The software is provided as described in sections 15, 16 and 17 of the GPL, without additional warranties beyond those required by that license. Liability limitations are subject to that license and applicable law. This section does not exclude rights that applicable law does not permit to be excluded.
+
+8. Independent project
+WeiMirror is an independent open-source project and is not officially affiliated with Google, Apple, Microsoft or device manufacturers. Trademarks and third-party code remain the property of their respective owners.
+
+Project and feedback: https://github.com/ToaDiago/WeiMirror

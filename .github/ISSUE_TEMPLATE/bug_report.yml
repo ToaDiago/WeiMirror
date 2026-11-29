@@ -1,0 +1,35 @@
+name: 问题反馈 / Bug report
+description: 报告连接、音视频、界面或安装问题 / Report a reproducible issue
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 版本与系统 / Version and system
+      description: WeiMirror 版本、Windows 版本及 x64 / x86 / ARM64
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 设备与连接 / Device and connection
+      description: 手机型号和系统、Apple / Android、USB / AirPlay / 无线调试
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤与实际行为 / Steps and actual result
+      description: 说明预期与实际行为，附相关设置 / Include expected behavior and relevant settings
+    validations:
+      required: true
+  - type: textarea
+    id: latency
+    attributes:
+      label: 音频延迟信息 / Audio latency details
+      description: 如涉及延迟，请说明有线耳机/扬声器/蓝牙、声音相对手机还是电脑画面慢、估计延迟及音频缓冲设置
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志与截图 / Logs and screenshots
+      description: 可从工具页导出日志；分享前按需遮盖设备 ID、IP 和本地路径，请勿上传密码或私钥

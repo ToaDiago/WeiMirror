@@ -64,6 +64,12 @@ namespace MirrorDesk
                     int id=3;
                     if (selection!=null && !Int32.TryParse(selection,NumberStyles.None,CultureInfo.InvariantCulture,out id)) return 2;
                     var profile=WirelessProfile.FindById(id);
+                    if(id==7) {
+                        string[] values=(Environment.GetEnvironmentVariable(MirrorCore.AirPlayCustomProfile) ?? "").Split(',');
+                        int width,height,fps;
+                        if(values.Length!=3 || !Int32.TryParse(values[0],out width) || !Int32.TryParse(values[1],out height) || !Int32.TryParse(values[2],out fps)) return 2;
+                        profile=WirelessProfile.Custom(width,height,fps);
+                    }
                     if (profile==null || !profile.UsesCustomHost) return 2;
                     ConfigureReceiver(name,profile);
                     return Serve(libraryPath,name,output,stopEvent,parent);

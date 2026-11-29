@@ -34,6 +34,15 @@ constexpr std::size_t UsbHighWaterMilliseconds = 60;
 constexpr std::size_t NetworkStartupMilliseconds = 40;
 constexpr std::size_t NetworkHighWaterMilliseconds = 100;
 
+std::size_t configured_startup_ms(std::size_t fallback) noexcept {
+    wchar_t value[8]{};
+    const auto length=GetEnvironmentVariableW(L"WEIMIRROR_AUDIO_BUFFER_MS",value,8);
+    if(length==0 || length>=8) return fallback;
+    wchar_t* end{};
+    const auto number=std::wcstoul(value,&end,10);
+    return end!=value && *end==L'\0' && number>=5 && number<=200 ? number : fallback;
+}
+
 std::size_t frames_for_duration(double sample_rate, std::size_t milliseconds) {
     return static_cast<std::size_t>(
         std::ceil(sample_rate * static_cast<double>(milliseconds) / 1000.0));
@@ -164,15 +173,15 @@ WasapiRenderer::WasapiRenderer(const coremedia::AudioStreamBasicDescription& for
             format.format_id, format.format_flags, format.sample_rate,
             format.channels_per_frame, format.bits_per_channel, format.bytes_per_frame));
     }
-    const auto layout = base_layout;
+    const auto startup_ms=configured_startup_ms(network_buffering ? NetworkStartupMilliseconds : UsbStartupMilliseconds);
+    const auto high_water_ms=std::max(network_buffering ? NetworkHighWaterMilliseconds : UsbHighWaterMilliseconds, startup_ms*2+20);
+    const auto layout = detail::checked_wasapi_buffer_layout(format,frames_for_duration(format.sample_rate,high_water_ms));
     if (!layout) throw std::invalid_argument("WASAPI buffer size overflow");
     block_align_ = layout->block_align;
     capacity_frames_ = layout->capacity_frames;
     ring_.resize(layout->capacity_bytes);
-    base_startup_frames_ = frames_for_duration(format.sample_rate,
-        network_buffering ? NetworkStartupMilliseconds : UsbStartupMilliseconds);
-    base_high_water_frames_ = frames_for_duration(format.sample_rate,
-        network_buffering ? NetworkHighWaterMilliseconds : UsbHighWaterMilliseconds);
+    base_startup_frames_ = frames_for_duration(format.sample_rate,startup_ms);
+    base_high_water_frames_ = frames_for_duration(format.sample_rate,high_water_ms);
     const auto thresholds = detail::wasapi_queue_thresholds(0, capacity_frames_, 0,
         base_startup_frames_, base_high_water_frames_);
     startup_frames_ = thresholds.startup_frames;
@@ -193,11 +202,10 @@ WasapiRenderer::WasapiRenderer(const coremedia::AudioStreamBasicDescription& for
     }
     try {
         logging::write(std::format(
-            "wasapi source rate={} channels={} bits={} block_align={} capacity_frames={} policy=weimirror-1.5.1 startup_ms={} high_water_ms={}",
+            "wasapi source rate={} channels={} bits={} block_align={} capacity_frames={} policy=weimirror-2.0 startup_ms={} high_water_ms={}",
             format.sample_rate, format.channels_per_frame, format.bits_per_channel,
             block_align_, capacity_frames_,
-            network_buffering ? NetworkStartupMilliseconds : UsbStartupMilliseconds,
-            network_buffering ? NetworkHighWaterMilliseconds : UsbHighWaterMilliseconds));
+            startup_ms,high_water_ms));
         worker_ = std::jthread([this](std::stop_token token) { run(token); });
     } catch (...) {
         close_events();
@@ -454,6 +462,10 @@ void WasapiRenderer::run_endpoint(std::stop_token token) {
     logging::write(std::format(
         "wasapi initialized mode={} period_frames={} buffer_frames={}",
         client3_path ? "IAudioClient3" : "autoconvert", engine_period, buffer_frames));
+    REFERENCE_TIME stream_latency{};
+    if(SUCCEEDED(client->GetStreamLatency(&stream_latency)))
+        logging::write(std::format("wasapi driver_stream_latency_ms={}",stream_latency/10000.0));
+    auto next_diagnostic=std::chrono::steady_clock::now()+std::chrono::seconds(5);
 
     bool started{};
     const auto stop_client = [&]() noexcept {
@@ -542,6 +554,15 @@ void WasapiRenderer::run_endpoint(std::stop_token token) {
                     // across source gaps rather than adding another startup
                     // wait or a stop/start click on every network hiccup.
                     (void)write_available(true);
+                    const auto now=std::chrono::steady_clock::now();
+                    if(now>=next_diagnostic) {
+                        UINT32 padding{};
+                        if(SUCCEEDED(client->GetCurrentPadding(&padding)))
+                            logging::write(std::format("wasapi playback_queue_ms={:.2f} endpoint_padding_ms={:.2f} dropped_frames={} underruns={}",
+                                queued_frames()*1000.0/format_.sample_rate,padding*1000.0/format_.sample_rate,
+                                dropped_frames_.load(),underruns_.load()));
+                        next_diagnostic=now+std::chrono::seconds(5);
+                    }
                 } else if (wait == WAIT_TIMEOUT) {
                     throw std::runtime_error("WASAPI render event timed out");
                 } else {

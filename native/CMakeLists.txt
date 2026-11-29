@@ -18,6 +18,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+if(WEIMIRROR_INCLUDE_PREFIX)
+    set(CMAKE_CL_SHOWINCLUDES_PREFIX "${WEIMIRROR_INCLUDE_PREFIX}")
+endif()
 
 add_subdirectory(src/Core)
 
@@ -32,4 +35,13 @@ if(WEIMIRROR_AUDIO_TESTS)
         UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
     target_compile_options(WeiMirror.AudioQA PRIVATE /W4 /permissive- /utf-8 /EHsc)
     target_link_libraries(WeiMirror.AudioQA PRIVATE ole32 avrt bcrypt)
+    add_executable(WeiMirror.PreviewProbe tests/PreviewProbe.cpp
+        src/Core/src/Renderer/D3D11PreviewRenderer.cpp
+        src/Core/src/Media/MediaFoundationDecoder.cpp
+        src/Core/src/Media/CoreMedia.cpp src/Core/src/Media/H264.cpp
+        src/Core/src/Protocol/Plist.cpp src/Core/src/Protocol/QuickTimePacket.cpp src/Core/src/Logging.cpp)
+    target_include_directories(WeiMirror.PreviewProbe PRIVATE src/Core/src)
+    target_compile_definitions(WeiMirror.PreviewProbe PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+    target_compile_options(WeiMirror.PreviewProbe PRIVATE /W4 /permissive- /utf-8 /EHsc)
+    target_link_libraries(WeiMirror.PreviewProbe PRIVATE mfplat mf mfuuid wmcodecdspuuid d3d11 d3dcompiler dcomp dxgi ole32 bcrypt)
 endif()

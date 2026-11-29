@@ -1,0 +1,70 @@
+# WeiMirror Studio
+
+**2.0 Preview 1** is a local Windows mirroring workspace for Android, iPhone and iPad, with Simplified Chinese / English and switchable Material 3 / Liquid Glass themes.
+
+[简体中文](README.md) · [Download Preview 1](https://github.com/ToaDiago/WeiMirror/releases/tag/v2.0.0-preview.1) · [Build instructions](BUILD.md) · [Report an issue](https://github.com/ToaDiago/WeiMirror/issues)
+
+![Material 3 workspace](docs/assets/material-light.png)
+
+## Downloads
+
+| Windows architecture | Installer | Portable |
+| --- | --- | --- |
+| x64 — most Intel / AMD computers | [WeiMirror_setup_x64.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_x64.exe) | [WeiMirror_portable_x64.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_x64.zip) |
+| x86 — 32-bit | [WeiMirror_setup_x86.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_x86.exe) | [WeiMirror_portable_x86.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_x86.zip) |
+| ARM64 | [WeiMirror_setup_arm.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_arm.exe) | [WeiMirror_portable_arm.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_arm.zip) |
+
+[Complete build source](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror.Source.zip) · [SHA-256 checksums](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/SHA256SUMS.txt) · [Validation and limitations](docs/VALIDATION-2.0.md)
+
+This is a preview release. Receiver audio queue changes have automated coverage, but **phone-to-headphone latency has not been measured on physical devices**. The default 20 ms buffer is a receiver target, not an end-to-end latency claim.
+
+## A workspace for both platforms
+
+- **Android:** official scrcpy 5.0.1 and ADB, with USB, wireless debugging pairing and connection, audio/video forwarding, keyboard and mouse control, MKV recording, screenshots, screen-off, stay-awake, always-on-top and view-only options.
+- **Apple:** USB and AirPlay through a separate x64 worker, with preview, pinning, full screen, screenshots, saved window layout and reconnection to the same USB device.
+- **Media:** Android video/audio bit rates, codec, maximum dimension, frame rate and buffering controls. Apple receiver audio buffering and negotiated resolution limits are configurable; Apple devices choose their encoding bit rates.
+
+The interface has five destinations: Workspace, Audio & video, Appearance, Components, and Tools & about. Media rendering remains in a separate preview window, outside WebView2.
+
+## Two themes, one color system
+
+Material 3 uses tonal surfaces, rounded containers and clear navigation. Liquid Glass adds an animated fluid backdrop, Gaussian background blur, refraction and edge highlights while keeping text sharp. Both use the official Material Color Utilities 0.4.0 HCT palette, with 12 seed presets, custom color, image extraction and desktop wallpaper extraction.
+
+![Liquid Glass dark workspace](docs/assets/glass-dark.png)
+
+Light, dark and system color modes are supported. Background animation pauses when minimized and respects reduced-motion preferences. Original SVG and multi-size icon generation sources are in `branding/`.
+
+## Requirements
+
+| Package | Application and Android components | Apple components | Runtime |
+| --- | --- | --- | --- |
+| x64 | Native x64 | Separate x64 worker | Windows 10/11, .NET Framework 4.8 |
+| x86 | Native x86 | Available only on 64-bit Windows | Windows 10/11, .NET Framework 4.8 |
+| arm | Native ARM64 | x64 worker on Windows 11; USB drivers require testing | Windows 11 ARM64, .NET Framework 4.8.1 |
+
+Microsoft Edge WebView2 Runtime is required. Installers contain Microsoft's signed Evergreen bootstrapper and use it if the runtime is missing; portable archives contain the same bootstrapper. Initial runtime installation requires network access.
+
+Android audio forwarding requires Android 11 or later and device-side debugging authorization. Apple components are prepared from a pinned, hash-verified iPhoneMirror v1.8.3 package, about 323 MiB on first download; an existing directory or official ZIP can also be selected. Apple mode is unavailable on pure 32-bit Windows.
+
+Installers use per-user storage in `%LOCALAPPDATA%\WeiMirror`. Portable builds contain `portable.flag` and keep settings, WebView2 data, Apple component caches and worker copies in their local `data/` directory. ADB authorization is managed by ADB and Android.
+
+## Repository map
+
+| Location | Purpose |
+| --- | --- |
+| `ui/` | Embedded themes, translations and official color modules |
+| `StudioForm.cs`, `StudioSettings.cs` | Native bridge, sessions and settings |
+| `AndroidReceiver.cs`, `EngineWorker.cs` | Android controls and Apple worker |
+| `native/` | Buildable Apple Core, audio and protocol tests |
+| `packaging/` | Pinned dependency restore, Inno Setup and user agreements |
+| `branding/` | Original icon sources and generator |
+| `tests/` | UI, receiver, argument, worker and native preview checks |
+| `docs/` | Quick start, validation record and screenshots |
+
+Build products and caches stay outside source control. See [BUILD.md](BUILD.md), [CHANGELOG.md](CHANGELOG.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Earlier release history is preserved.
+
+## License and verification
+
+WeiMirror and the modified Apple Core are GPL-3.0-only. Bundled components retain their own licenses; see [NOTICE.txt](NOTICE.txt), [component sources](packaging/Third-Party-Sources.txt) and [native source provenance](native/SOURCE.md). The complete build source can also be exported from the application.
+
+Physical Android/iOS devices, native ARM64 execution, USB drivers and end-to-end media latency require hardware validation. Successful builds and automated checks do not establish these results. Android, Apple, AirPlay and Microsoft names belong to their respective owners; this is an independent project.

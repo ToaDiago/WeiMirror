@@ -14,6 +14,7 @@ public static class FixtureSupport
     public static volatile bool Audio, AirStarted, AttachFails, ShowAirDevice = true;
     public static volatile bool ShowSecondAirDevice, RefuseFirstAirDevice, WaitingForFrames;
     public static int SessionFps;
+    public static int RenderWidth,RenderHeight,UsbWidth,UsbHeight,UsbMode,Decoder;
     public static volatile bool ShowUsbDevice = true, ShowForeignUsb, UsbLossIsTerminal, RefuseUsbSession;
     public static int UsbEnumerations, ForeignUsbAttempts, UsbAttempts;
     public static volatile int VideoWidth=1920, VideoHeight=1080;
@@ -114,6 +115,8 @@ public static class FixtureSupport
         if (Marshal.ReadInt32(options) != 48 || Marshal.ReadInt32(options, 4) != 18) return -1;
         ActiveId = name;
         SessionFps=Marshal.ReadInt32(options,16);
+        RenderWidth=Marshal.ReadInt32(options,8);RenderHeight=Marshal.ReadInt32(options,12);
+        UsbWidth=Marshal.ReadInt32(options,28);UsbHeight=Marshal.ReadInt32(options,32);UsbMode=Marshal.ReadInt32(options,36);Decoder=Marshal.ReadInt32(options,40);
         Audio = Marshal.ReadInt32(options, 20) != 0; Streaming = true; Allocated = true;
         Marshal.WriteInt64(handle, 12345678909L); return Trace(air ? "air-session" : "usb-session");
     }

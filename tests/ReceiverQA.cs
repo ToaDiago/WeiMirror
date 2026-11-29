@@ -105,6 +105,7 @@ static class ReceiverQA
                 FixtureSupport.UsbNeedsTrust=false;
                 core.Start(usb, pane.Handle, false);
                 Check(core.HasSession && FixtureSupport.Attached == pane.Handle && !FixtureSupport.Audio, "USB capture attaches child HWND with audio disabled");
+                Check(FixtureSupport.UsbMode==0 && FixtureSupport.UsbWidth==0 && FixtureSupport.Decoder==1,"legacy capture defaults retain their existing mode and hardware decoder preference");
                 uint first = Pixel(pane);
                 core.RefreshPreview();
                 uint next = Pixel(pane);
@@ -116,6 +117,12 @@ static class ReceiverQA
                 core.ReattachPreview(second.Handle);
                 Check(FixtureSupport.Attached == second.Handle, "preview survives HWND replacement");
                 core.Stop(); Check(!core.HasSession && !FixtureSupport.Allocated && !FixtureSupport.Streaming, "USB stop destroys session");
+                core.StartConfigured(usb,pane.Handle,true,1280,720,30);
+                Check(FixtureSupport.RenderWidth==1280 && FixtureSupport.RenderHeight==720 && FixtureSupport.UsbWidth==1280 && FixtureSupport.UsbHeight==720 && FixtureSupport.UsbMode==1 && FixtureSupport.SessionFps==30,
+                    "custom USB size reaches both source negotiation and render limits, with the selected frame rate");
+                core.Stop();core.StartConfigured(usb,pane.Handle,true,0,0,60);
+                Check(FixtureSupport.UsbWidth==0 && FixtureSupport.UsbHeight==0 && FixtureSupport.UsbMode==1,"automatic USB size enables adaptive native negotiation");
+                core.Stop();
                 FixtureSupport.AttachFails = true;
                 Expect<InvalidOperationException>(() => core.Start(usb, pane.Handle, false), "render attachment failure surfaced");
                 Check(!core.HasSession && !FixtureSupport.Allocated, "failed attachment releases session for retry");

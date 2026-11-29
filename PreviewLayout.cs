@@ -83,9 +83,9 @@ namespace MirrorDesk
         void UpdateAspectButton()
         {
             StyleButton(aspect,followAspect);
-            string message=followAspect ? "已开启：窗口随画面比例调整" : "已关闭：保留当前窗口大小";
+            string message=followAspect ? Ui("已开启：窗口随画面比例调整","On: follow the video aspect ratio") : Ui("已关闭：保留当前窗口大小","Off: keep the current window size");
             aspect.AccessibleDescription=message;
-            tips.SetToolTip(aspect,message+"（Ctrl+R 切换）");
+            tips.SetToolTip(aspect,message+Ui("（Ctrl+R 切换）"," · Ctrl+R"));
         }
 
         void ChangeAspectMode()

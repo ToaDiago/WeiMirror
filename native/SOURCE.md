@@ -1,5 +1,24 @@
 # WeiMirror audio core
 
+## Studio 2.0 update (2026-11-29)
+
+File version 1.8.3.2 retains ABI 18. The UI now hosts this Core in a separate
+x64 worker; no PCM/video frames pass through the JSON control channel.
+`WEIMIRROR_AUDIO_BUFFER_MS` selects 5–200 ms startup buffering. Capacity/high
+water grow to contain the configured target and the actual source packets.
+Periodic logs show queued playback, endpoint padding, underruns and the driver
+stream latency. They are not end-to-end device-to-ear measurements.
+
+Wireless decoded presentation now takes the freshest queued frame immediately.
+Compressed H.264 reference order is unchanged. The original protocol regression
+suite adds checks that two pending decoded frames do not create extra lag.
+`tests/PreviewProbe.cpp` uses the real production renderer to check a foreign
+process HWND. `native/build.ps1 -BuildPreviewProbe` builds this hardware smoke
+probe; device-free audio/protocol tests do not require it.
+
+The build helper also probes localized MSVC include output to keep Ninja header
+dependencies valid with non-English compiler messages.
+
 This is the buildable Core subset of iPhoneMirror **v1.8.3**, commit
 `1270c443a29457751cadd20f6d7bbe1ce213b9db`:
 https://github.com/RayrenSX/iPhoneMirror/tree/v1.8.3

@@ -235,6 +235,15 @@ namespace MirrorDesk
 
         public void Start(Device device, IntPtr previewHwnd, bool audio)
         {
+            StartInternal(device, previewHwnd, audio, 0, 0, 60, false);
+        }
+
+        public void StartConfigured(Device device, IntPtr previewHwnd, bool audio, uint width, uint height, uint fps)
+        {
+            StartInternal(device, previewHwnd, audio, width, height, fps, true);
+        }
+        void StartInternal(Device device, IntPtr previewHwnd, bool audio, uint width, uint height, uint fps, bool configured)
+        {
             if (device == null || String.IsNullOrWhiteSpace(device.Id)) throw new ArgumentException("请选择设备。");
             if (previewHwnd == IntPtr.Zero) throw new ArgumentException("预览窗口尚未建立。");
             lock (gate)
@@ -244,7 +253,10 @@ namespace MirrorDesk
                 var options = new CaptureOptions
                 {
                     Size = (uint)Marshal.SizeOf(typeof(CaptureOptions)), Version = SupportedVersion,
-                    TargetFps = 60u, PlayAudio = audio ? 1 : 0, AudioVolume = 1.0f,
+                    Width = width, Height = height, TargetFps = fps, PlayAudio = audio ? 1 : 0, AudioVolume = 1.0f,
+                    AdvancedUsbWidth = configured && !device.Wireless ? width : 0,
+                    AdvancedUsbHeight = configured && !device.Wireless ? height : 0,
+                    UsbMode = configured && !device.Wireless ? 1u : 0u,
                     DecoderPreference = device.Wireless ? 0u : 1u
                 };
                 // USB creation performs an exact-device preflight inside the selected backend.

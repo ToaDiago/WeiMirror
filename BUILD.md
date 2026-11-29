@@ -1,51 +1,77 @@
-# 构建微映
+# 构建 WeiMirror Studio 2.0 Preview 1
 
-微映是 Windows 10/11 x64 上的 iPad、iPhone 投屏接收端。本目录包含桌面程序的 C# 源码、构建脚本和许可证。
+## 依赖
 
-## 生成 EXE
+- Windows x64 构建机、PowerShell 7、.NET Framework 4.8 桌面程序集。
+- Visual Studio 2022/2026 C++ Build Tools，包含 CMake、Ninja 与 Windows SDK。
+- 固定版本的 scrcpy 5.0.1（win32 / win64 / winarm64）和 Microsoft.Web.WebView2 SDK 1.0.4370.26。
+- 安装包使用 Inno Setup 7.1.1。产品运行时依赖系统 WebView2 Runtime，安装包内含微软签名的 Evergreen 引导程序。
 
-1. 将完整源码压缩包解压到可写目录。
-2. 安装 Visual Studio 2022/2026 的 C++ Build Tools、CMake、Ninja 和 Windows 10/11 SDK。在 Windows x64 上打开 PowerShell 7（`pwsh`），进入含有 `build.ps1` 的目录。桌面程序使用 PowerShell 7 自带的 Roslyn 编译器，以及本机 .NET Framework 4.8 的 x64 桌面程序集；音频核心从 `native/` 中的固定版本源码编译。
-3. 运行下列命令。成功后生成 `bin/WeiMirror.exe` 和 `bin/WeiMirror.Source.zip`。这份源码归档也嵌在 EXE 中，可以在程序内导出。
+`packaging/Restore-Dependencies.ps1` 从官方 GitHub/NuGet 地址下载依赖，并校验固定 SHA-256。色彩工具的浏览器源码已包含在 `ui/vendor/material/` 中，无需在构建时安装 npm 包。第一次恢复依赖需要网络。
+
+## 应用构建
+
+从项目根目录运行：
 
 ```powershell
-./build.ps1
-# 使用未注册的便携构建工具时，可指定位置：
-./build.ps1 -VisualStudioRoot 'D:\BuildTools'
+./packaging/Restore-Dependencies.ps1
+./build.ps1 -OutputDirectory ./work/build -Architecture x64
+# 在 PowerShell 中以数组传入多个架构：
+./build.ps1 -OutputDirectory ./work/build-all -Architecture @('x64','x86','arm')
+# 未注册的便携工具链可指定根目录：
+./build.ps1 -VisualStudioRoot 'D:\BuildTools' -OutputDirectory ./work/build
 ```
 
-## 准备投屏组件
+单架构直接写入目标目录；多架构分别写入 x64 / x86 / arm 子目录。输出包含主程序、WebView2 SDK DLL、对应架构的 loader 与 scrcpy，以及 `engine/WeiMirror.Engine.exe`。请保留完整目录，不能仅分发主 EXE。源码 ZIP 也嵌在主程序中，可在工具页导出。
 
-下载和导入 ZIP 的组件保存在 `%LOCALAPPDATA%\WeiMirror\packs` 下的版本子目录。准备窗口会显示本次的完整路径。连接面板显示当前实际使用的组件目录，支持打开文件夹。选择已有目录时会直接使用所选组件。微映会在 `%LOCALAPPDATA%\WeiMirror\hosts` 中保存启动投屏所需的工作副本。
+## Inno Setup 与便携版
 
-桌面程序使用 iPhoneMirror v1.8.3 的原生组件，并内嵌由 `native/` 源码构建的音频延迟修正版 Core。启动时会将修正版 Core 写入独立的工作副本，原组件目录不受修改。首次使用时可在程序中准备组件，也可使用从项目发布页下载的便携 ZIP。文件名为 `iPhoneMirror-v1.8.3-win-x64.zip`，官方 SHA-256 如下。
-
-```text
-97c5ded39a9437069cb24fd4ee59fe9775c1ebcf2700e3fd6305c9e424396bf0
+```powershell
+./packaging/Build-Release.ps1 -VisualStudioRoot 'D:\BuildTools' -OutputDirectory ./work/release
 ```
 
-下载与版本信息见 [iPhoneMirror v1.8.3 发布页](https://github.com/RayrenSX/iPhoneMirror/releases/tag/v1.8.3)。希望自行构建引擎时，使用[同一标签的源码和脚本](https://github.com/RayrenSX/iPhoneMirror/tree/v1.8.3)。许可与第三方来源见 `NOTICE.txt`、`LICENSE.txt`。
+此脚本恢复固定依赖，在工作目录准备 Inno 编译器，并核验 Microsoft WebView2 引导程序的签名。随后生成：
 
-## 本地音频延迟修正版 1.5.1
+- `WeiMirror_setup_x64.exe`、`WeiMirror_setup_x86.exe`、`WeiMirror_setup_arm.exe`。
+- `WeiMirror_portable_x64.zip`、`WeiMirror_portable_x86.zip`、`WeiMirror_portable_arm.zip`。
+- `WeiMirror.Source.zip`、图标 PNG/SVG 与 `SHA256SUMS.txt`。
 
-USB 的基础启动缓冲从固定 3072 帧改为 20 ms，无线从 180 ms 改为 40 ms。基础积压上限分别为 60 ms 和 100 ms；实际阈值会按音频包大小和 Windows 端点缓冲增大。超过阈值时丢弃旧音频以追赶，短包立即交给播放端点。数值仅描述本地队列，不能作为端到端延迟保证。较小的无线缓冲可能在网络抖动时出现短暂断音，需要实机对比。
+Inno x64 包使用 x64 安装引导程序；x86 包使用 x86 引导程序。Inno 当前只提供 x86/x64 引导程序，因此 ARM 包使用可在 Windows ARM64 上运行的 x86 安装引导程序，内部应用、WebView2 loader 与 scrcpy 均为原生 ARM64。ARM 包要求 Windows 11 和 .NET Framework 4.8.1。Apple 工作进程仍为 x64，依靠 Windows 11 的仿真能力；这不能保证 ARM64 上的 USB 驱动兼容。
 
-原生回归检查：`./native/build.ps1 -RunTests`。源码来源、修改点和可选端点检查见 `native/SOURCE.md`。诊断日志沿用 `%TEMP%\iPhoneMirror-capture.log`，其中 `policy=weimirror-1.5.1` 可确认修正版音频策略已经加载。
+安装向导提供英文、简体中文和对应用户协议。安装选择的语言用于首次启动，已有用户偏好优先。安装版使用用户目录，无需管理员权限；USB 驱动准备仍按组件自身要求处理。便携版以 `portable.flag` 启用当前目录的 `data/` 存储；ADB 授权仍由 Android/ADB 管理。
 
-## 投屏窗口和设置
+## UI / UX 结构
 
-控制台负责选择连接方式和设备。收到画面后，可在独立投屏窗口中点击「置顶」，按 F11 切换全屏，按 Esc 退出全屏。最小化后，可从控制台点击「显示投屏窗口」找回。关闭画面窗口将停止本次接收。
+`StudioForm.cs` 承载离线 WebView2 界面，`ui/index.html`、`styles.css`、`app.js` 管理导航、设计令牌、双语与状态呈现。所有 UI 资源内嵌，不从远程网站加载界面脚本。桥接仅接受本地应用源的白名单动作；原生操作按顺序执行，避免切换模式、停止及轮询相互交错。
 
-画面可用时，按 Ctrl+S 或点击「截图」可以保存原分辨率的 PNG。截取的是按键时的设备画面，保存位置可自行选择。还未收到画面或接收内核报告受保护内容时，截图不可用。
+界面设计分为投屏工作台、音视频、外观与配色、组件、工具与关于。M3 与液态玻璃共享官方 HCT 生成的配色；玻璃的背景模糊/折射层位于文字下方。流体背景在最小化、关闭动效或系统减少动态效果时暂停。
 
-连接方式、AirPlay 名称、无线画质、电脑音频、外观、工具栏和窗口置顶设置保存在 `%LOCALAPPDATA%\WeiMirror\preferences.ini`。关闭电脑音频会让接收端静音。iPad 的播放位置由系统和应用决定。
+`StudioSettings.cs` 校验并原子保存新偏好；首次可读取旧版接收名称和音频等设置。`AndroidReceiver.cs` 将参数传给打包的 scrcpy，采用 Windows 参数引用规则，支持无线配对、录制和截图。录制文件已存在时生成新的时间戳名称，避免覆盖上一次录制。
 
-## 无线画质与接收状态
+`EngineClient` 通过继承的匿名 stdin/stdout 管道控制独立 x64 `EngineWorkerProgram`。Apple 工作进程在不可变、按哈希标识的缓存中加载修改后的 Core，原组件目录保留原文件。原生渲染器直接关联 UI 的预览 HWND；视频帧不经过 JSON 或 WebView2。进程退出、停止、设备断开及同一 USB 设备重连都在此控制层处理。
 
-USB 投屏中拔线后，画面窗口会保留。将同一台设备接回即可重试连接，关闭画面窗口、停止接收或切换到 AirPlay 都会取消重连。存在同名设备时，程序按设备标识匹配。
+## 音视频行为与限制
 
-预览工具栏的「跟随比例」默认开启。可按 Ctrl+R 切换，程序会记住窗口位置、大小及所在显示器。全屏或最大化时旋转 iPad，会在恢复普通窗口时调整大小。鼠标移到预览画面上沿可显示工具栏，按 F8 可切换始终显示。
+Android 支持视频/音频码率、编码、帧率及缓冲参数；默认 H.264、Opus、8 Mbps、128 kbps、20 ms 音频缓冲、10 ms 输出缓冲、0 ms 额外视频缓冲。分辨率使用 scrcpy 最长边限制，保留设备比例。音频转发需要 Android 11+。
 
-默认档「高清自动」通过原有组件向设备公布 5120 × 2880、60 fps 的能力上限，手机按屏幕比例及自身限制决定分辨率。1.3 保存的默认 1080p60 自动迁移到高清自动，1.4.0 保存的 120 fps 档迁移到 1080p60。720p60 和 2K60（2560 × 1440）使用微映的屏幕镜像接收进程，调用同一套 AirPlay 组件设置协商参数。实际尺寸和帧率显示在控制台与预览工具栏。到「设置 → 组件 → 工具与关于」可以打开或导出离线延迟测试页。
+Apple 的编码码率由发送端设备决定，界面会禁用相应码率项。USB 自定义尺寸同时传给实际 QuickTime 协商字段和预览限制；自动模式使用适应设备的原生协商路径。AirPlay 使用现有 SDK 的宽、高、帧率能力接口，自定义请求限制为偶数 320–7680 × 240–4320、15–60 fps。最终尺寸和帧率由设备决定。
 
-控制台会显示当前连接阶段。插线后先看 Windows 有没有识别设备；识别后再检查配对、驱动和视频首帧状态。平板端明确返回等待信任时，界面会提示解锁并确认。
+Core 的 `WEIMIRROR_AUDIO_BUFFER_MS` 在工作进程内传递，范围 5–200 ms；基础高水位至少保留 USB 60 ms、AirPlay 100 ms，并随自选缓冲和大音频包增大。积压追赶和短包即时提交沿用 1.5.1 修正。日志记录播放队列、端点 padding、驱动报告的延迟和欠载情况。这些是接收端观测值，不是从手机到耳机的延迟测量。
+
+无线已解码视频队列直接展示最新帧，避免额外保留两帧；H.264 解码前的引用依赖顺序仍保留。UI 与 Apple 引擎分离，减少界面绘制对接收线程的影响。
+
+## 验证
+
+```powershell
+./native/build.ps1 -VisualStudioRoot 'D:\BuildTools' -RunTests -RunProtocolTests
+# 构建真正生产渲染器的跨进程 HWND 探针：
+./native/build.ps1 -VisualStudioRoot 'D:\BuildTools' -BuildPreviewProbe
+```
+
+`tests/StudioUiQA.mjs` 使用 Playwright 检查双语、主题、配色、适配和动态效果。运行时需要可用的 Chromium；可用环境变量 `PLAYWRIGHT_MODULE` 指向已安装 Playwright 的模块 URL，`CHROME_PATH` 指定浏览器。
+
+`StudioLogicQA.cs` 检查实际 scrcpy 参数、边界与 Windows 引用规则；`EngineWorkerQA.cs` 检查真实 x64 Core 初始化及匿名管道消息、错误恢复、停止和关闭。`StudioNativeQA.cs` 在离屏窗口检查真正 WebView2 外壳、语言/主题切换与持久化，并可传入生产 D3D11 探针验证跨进程渲染窗口。
+
+`tests/Compile.ps1` 支持 `-Platform X64` / `X86` 编译这些测试，测试入口需要的 .NET 引用可用 `-ExtraRefs` 指定。`RunReceiverQA.ps1` 保留模拟设备集成检查；GUI 测试应在独立桌面或离屏运行，避免干扰当前桌面。
+
+ARM64 原生应用、真实 Android / iOS 硬件、USB 驱动和端到端延迟需要另行实测；自动检查与安装包成功不代表这些项目通过。

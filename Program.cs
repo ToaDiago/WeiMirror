@@ -7,9 +7,9 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("微映 · WeiMirror")]
 [assembly: AssemblyProduct("WeiMirror")]
-[assembly: AssemblyDescription("iPad 和 iPhone 的 USB / AirPlay 投屏接收端")]
-[assembly: AssemblyVersion("1.5.1.0")]
-[assembly: AssemblyFileVersion("1.5.1.0")]
+[assembly: AssemblyDescription("Android、iPhone 与 iPad 的双主题投屏工作台")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
 namespace MirrorDesk
 {
@@ -24,6 +24,10 @@ namespace MirrorDesk
             }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if(args.Length==0 || args[0]!="--legacy") {
+                using(var studio=new StudioForm()) Application.Run(studio);
+                return;
+            }
             var engine = args.Length >= 2 && args[0] == "--engine" ? args[1] : null;
             using (var window = new MainForm(engine, PreferencesStore.ForCurrentUser()))
             {

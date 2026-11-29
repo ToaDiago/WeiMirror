@@ -1,0 +1,47 @@
+WeiMirror Studio 2.0 Preview 1 — component sources and licenses
+
+WeiMirror desktop UI, controller and modified Apple core: GPL-3.0-only.
+The complete build source is in WeiMirror.Source.zip, also exportable from Tools.
+Project: https://github.com/ToaDiago/WeiMirror
+Earlier WeiMirror releases: https://github.com/ToaDiago/WeiMirror
+
+scrcpy 5.0.1: Apache-2.0. Official unmodified Windows packages, with their ADB,
+FFmpeg, SDL and libusb dependencies and upstream license material retained.
+https://github.com/Genymobile/scrcpy/tree/v5.0.1
+https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1
+FFmpeg source/build details: https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/build.md
+ADB: https://android.googlesource.com/platform/packages/modules/adb/
+FFmpeg: https://ffmpeg.org/ (dynamic libraries retain their corresponding licenses)
+SDL: https://github.com/libsdl-org/SDL (zlib license)
+libusb: https://github.com/libusb/libusb (LGPL-2.1-or-later)
+
+Google Material Color Utilities 0.4.0: Apache-2.0.
+https://github.com/material-foundation/material-color-utilities
+https://www.npmjs.com/package/@material/material-color-utilities/v/0.4.0
+Vendored browser modules include explicit relative .js suffixes; color algorithms
+are unmodified. Copyright and license headers are preserved in each source file.
+
+Microsoft.Web.WebView2 SDK 1.0.4370.26: Microsoft license supplied separately.
+https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26
+The signed Evergreen bootstrapper is included for missing-runtime installations.
+WebView2 license and notice are in this licenses directory.
+
+iPhoneMirror v1.8.3 Core, ABI 18: GPL-3.0-only; modified for WeiMirror.
+https://github.com/RayrenSX/iPhoneMirror/tree/v1.8.3
+Core build sources and modifications are in native/ in the source archive.
+The other Apple runtime components are prepared from the original verified
+upstream package; their original license and notices remain alongside them.
+
+Visual design references:
+https://m3.material.io/
+https://developer.android.com/design/ui/wear/guides/get-started/design-language
+https://codepen.io/Mikhail-Bespalov/pen/MYwrMNy
+https://github.com/shuding/liquid-glass
+The glass shader texture and the WeiMirror icon are original implementation/art.
+These references are credited for inspiration; their demo assets are not bundled.
+
+Inno Setup 7.1.1 is a build tool; its compiler is not included in the product.
+https://github.com/jrsoftware/issrc/releases/tag/is-7_1_1
+
+Google, Android, Apple, AirPlay and Microsoft names belong to their respective
+owners. This independent project does not imply endorsement or affiliation.

@@ -1,4 +1,5 @@
-param([string]$Name, [string[]]$Sources, [string]$Out, [switch]$Library, [string[]]$ExtraRefs = @(), [string]$MainTypeName)
+param([string]$Name, [string[]]$Sources, [string]$Out, [switch]$Library, [string[]]$ExtraRefs = @(), [string]$MainTypeName,
+      [ValidateSet('X64','X86','Arm64')][string]$Platform='X64')
 $ErrorActionPreference = 'Stop'
 Add-Type -Path (Join-Path $PSHOME Microsoft.CodeAnalysis.dll)
 Add-Type -Path (Join-Path $PSHOME Microsoft.CodeAnalysis.CSharp.dll)
@@ -11,7 +12,7 @@ $trees = [Microsoft.CodeAnalysis.SyntaxTree[]]@($Sources | ForEach-Object {
     [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText([IO.Path]::GetFullPath($_)))
 })
 $kind = if ($Library) { [Microsoft.CodeAnalysis.OutputKind]::DynamicallyLinkedLibrary } else { [Microsoft.CodeAnalysis.OutputKind]::ConsoleApplication }
-$opts = [Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new($kind).WithPlatform([Microsoft.CodeAnalysis.Platform]::X64)
+$opts = [Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions]::new($kind).WithPlatform([Microsoft.CodeAnalysis.Platform]::$Platform)
 if ($MainTypeName) { $opts = $opts.WithMainTypeName($MainTypeName) }
 $compilation = [Microsoft.CodeAnalysis.CSharp.CSharpCompilation]::Create($Name,$trees,$refs,$opts)
 $file = [IO.File]::Create([IO.Path]::GetFullPath($Out))

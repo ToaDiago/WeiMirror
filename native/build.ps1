@@ -2,7 +2,8 @@ param(
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\work\native-build'),
     [string]$VisualStudioRoot = $env:WEIMIRROR_VS_ROOT,
     [switch]$RunTests,
-    [switch]$RunProtocolTests
+    [switch]$RunProtocolTests,
+    [switch]$BuildPreviewProbe
 )
 $ErrorActionPreference = 'Stop'
 $env:VSLANG = '1033'
@@ -27,13 +28,23 @@ foreach ($line in $developerEnvironment) {
     if ($line -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1],$Matches[2],'Process') }
 }
 $buildDirectory = [IO.Path]::GetFullPath($OutputDirectory)
-$tests = if ($RunTests) { 'ON' } else { 'OFF' }
+[IO.Directory]::CreateDirectory($buildDirectory) | Out-Null
+# Probe through PowerShell's UTF-8 decoder; this also fixes Ninja dependency
+# tracking with localized MSVC toolchains whose CMake prefix was misdecoded.
+$probe=Join-Path $buildDirectory 'include-prefix-probe.cpp'
+[IO.File]::WriteAllText($probe,"#include <cstddef>`n")
+$includeOutput=(& cl.exe /nologo /showIncludes /Zs $probe 2>&1 | Out-String)
+if($LASTEXITCODE) { throw 'Could not probe the C++ include environment.' }
+$match=[regex]::Match($includeOutput,'(?m)^([^\r\n]+?)\s(?=[A-Za-z]:[\\/])')
+$prefix=if($match.Success){$match.Groups[1].Value.TrimEnd()+' '}else{''}
+$tests = if ($RunTests -or $BuildPreviewProbe) { 'ON' } else { 'OFF' }
 $protocolTests = if ($RunProtocolTests) { 'ON' } else { 'OFF' }
-& $cmake -S $PSScriptRoot -B $buildDirectory -G Ninja "-DCMAKE_MAKE_PROGRAM=$ninja" -DCMAKE_BUILD_TYPE=Release "-DIPHONEMIRROR_BUILD_TESTS=$protocolTests" "-DWEIMIRROR_AUDIO_TESTS=$tests"
+& $cmake -S $PSScriptRoot -B $buildDirectory -G Ninja "-DCMAKE_MAKE_PROGRAM=$ninja" -DCMAKE_BUILD_TYPE=Release "-DIPHONEMIRROR_BUILD_TESTS=$protocolTests" "-DWEIMIRROR_AUDIO_TESTS=$tests" "-DWEIMIRROR_INCLUDE_PREFIX=$prefix"
 if ($LASTEXITCODE) { throw 'Native configure failed.' }
 $targets = @('iPhoneMirror.Core')
 if ($RunTests) { $targets += 'WeiMirror.AudioQA' }
 if ($RunProtocolTests) { $targets += 'iPhoneMirror.Core.Tests' }
+if ($BuildPreviewProbe) { $targets += 'WeiMirror.PreviewProbe' }
 & $cmake --build $buildDirectory --target @targets --parallel 4
 if ($LASTEXITCODE) { throw 'Native build failed.' }
 if ($RunTests) {

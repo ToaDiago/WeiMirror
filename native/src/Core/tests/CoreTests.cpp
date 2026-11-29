@@ -1748,6 +1748,14 @@ void test_wireless_multi_stream_isolation() {
         second_snapshot.video_frames == 1, "second wireless client owns its frame state");
     check(first->latest_frame()->nv12 != second->latest_frame()->nv12,
         "wireless client pixel buffers are isolated");
+    auto latest_pixels=second_i420;
+    latest_pixels[0]=91;
+    second->publish_video(second_header,latest_pixels);
+    const auto freshest=second->latest_frame();
+    check(second->next_render_frame()==freshest && freshest->nv12[0]==91,
+        "wireless preview skips stale decoded frames even with two pending frames");
+    check(second->next_render_frame()==nullptr,
+        "displaying the freshest frame drains the decoded presentation queue");
 
     first->set_identity(L"First iPhone", false);
     check(first->snapshot().width == 0 && second->snapshot().width == 2,

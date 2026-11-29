@@ -1,0 +1,17 @@
+name: 功能建议 / Feature request
+description: 描述使用场景和希望的行为 / Suggest an improvement
+title: "[Feature] "
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景 / Use case
+      description: 说明目前遇到的问题及相关设备平台 / Describe the problem and platform
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: 希望的行为 / Proposed behavior
+    validations:
+      required: true

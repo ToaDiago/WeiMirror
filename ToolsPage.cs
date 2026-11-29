@@ -70,13 +70,13 @@ namespace MirrorDesk
             source.Click+=delegate { BundledFiles.Export(this,false); };
             grid.Controls.Add(source,0,6);
             var author=new GlassLinkLabel {
-                Text="项目维护 · @GloryPkqa", Font=Theme.Font(10.5f), Dock=DockStyle.Fill,
+                Text="项目维护 · @ToaDiago", Font=Theme.Font(10.5f), Dock=DockStyle.Fill,
                 TextAlign=ContentAlignment.MiddleLeft, ActiveLinkColor=Theme.Accent, Margin=Padding.Empty
             };
             author.LinkClicked+=delegate {
                 try {
                     using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                        "https://github.com/GloryPkqa") { UseShellExecute=true })) {}
+                        "https://github.com/ToaDiago/WeiMirror") { UseShellExecute=true })) {}
                 } catch (Exception ex) {
                     MessageBox.Show(this,ex.Message,"无法打开 GitHub 主页",MessageBoxButtons.OK,MessageBoxIcon.Warning);
                 }
