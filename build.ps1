@@ -90,6 +90,7 @@ foreach($arch in $Architecture) {
     if(!$scrcpy) { throw "Missing official scrcpy runtime: $arch" }
     [IO.Directory]::CreateDirectory((Join-Path $destination 'scrcpy')) | Out-Null
     Copy-Item -Path (Join-Path $scrcpy.FullName '*') -Destination (Join-Path $destination 'scrcpy') -Recurse -Force
+    Copy-Item -LiteralPath (Join-Path $root 'branding\WeiMirror.png') -Destination (Join-Path $destination 'scrcpy\scrcpy.png') -Force
     foreach($name in @('LICENSE.txt','NOTICE.txt')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $destination -Force }
     Copy-Item -Path (Join-Path $root 'packaging\User-Agreement.*.txt') -Destination $destination -Force
     $sku=if($arch -eq 'arm'){'4.8.1'}else{'4.8'}

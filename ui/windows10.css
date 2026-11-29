@@ -1,0 +1,247 @@
+/* Windows 10 uses a flat canvas, an edge-to-edge navigation pane and pivot tabs. */
+body[data-design="windows10"] {
+  --w10-paper: #fff;
+  --w10-pane: #efefef;
+  --w10-field: #fff;
+  --w10-ink: #171717;
+  --w10-muted: #494949;
+  --w10-line: #d2d2d2;
+  --w10-control-edge: #737373;
+  --w10-tile: #f4f4f4;
+  --w10-hover: #e3e3e3;
+  --md-sys-color-surface: var(--w10-paper);
+  --md-sys-color-on-surface: var(--w10-ink);
+  --md-sys-color-on-surface-variant: var(--w10-muted);
+  --surface-low: var(--w10-paper);
+  --surface-high: var(--w10-pane);
+  --line: var(--w10-line);
+  --shadow: none;
+  color: var(--w10-ink);
+  background: var(--w10-paper);
+  font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+}
+
+body[data-design="windows10"][data-dark="true"] {
+  --w10-paper: #151515;
+  --w10-pane: #242424;
+  --w10-field: #202020;
+  --w10-ink: #f2f2f2;
+  --w10-muted: #c1c1c1;
+  --w10-line: #484848;
+  --w10-control-edge: #858585;
+  --w10-tile: #242424;
+  --w10-hover: #383838;
+}
+
+body[data-design="windows10"] h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 350;
+  letter-spacing: -.035em;
+}
+
+body[data-design="windows10"] h2,
+body[data-design="windows10"] h3 {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+body[data-design="windows10"] .panel,
+body[data-design="windows10"] :is(.primary-button, .secondary-button, .icon-button, .text-button,
+  .language-button, .chip, .unit-input, .info-box, .design-choice, .preset-row button,
+  .status-badge, .summary-symbol, .tonal-preview, select, input[type="number"], input:not([type])) {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body[data-design="windows10"] .sidebar {
+  padding-inline: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 2%, var(--w10-pane));
+}
+
+body[data-design="windows10"] .brand {
+  margin-inline: 19px;
+}
+
+body[data-design="windows10"] .nav-label {
+  padding-inline: 20px;
+  letter-spacing: .035em;
+}
+
+body[data-design="windows10"] nav { gap: 0; }
+body[data-design="windows10"] .nav-item {
+  min-height: 44px;
+  border-radius: 0;
+  padding-inline: 20px;
+  color: var(--w10-ink);
+}
+
+body[data-design="windows10"] .nav-item.active {
+  background: var(--w10-hover);
+  color: var(--w10-ink);
+}
+body[data-design="windows10"] .nav-item.active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  width: 4px;
+  height: 22px;
+  transform: translateY(-50%);
+  background: var(--md-sys-color-primary);
+}
+body[data-design="windows10"] .nav-item .nav-dot { display: none; }
+body[data-design="windows10"] .topbar,
+body[data-design="windows10"] .app-footer { background: var(--w10-paper); }
+
+body[data-design="windows10"] .segmented {
+  gap: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-block-end: 1px solid var(--w10-line);
+  border-radius: 0;
+}
+
+body[data-design="windows10"] .segmented button {
+  min-height: 39px;
+  padding-inline: 12px;
+  border-radius: 0;
+  color: var(--w10-muted);
+  background: transparent;
+}
+body[data-design="windows10"] .segmented button.active {
+  font-weight: 600;
+  color: var(--w10-ink);
+  box-shadow: inset 0 -3px var(--md-sys-color-primary);
+}
+body[data-design="windows10"] .segmented button:hover,
+body[data-design="windows10"] :is(.language-button, .icon-button):hover {
+  background: var(--w10-hover);
+}
+
+body[data-design="windows10"] :is(select, input:not([type]), input[type="number"], .unit-input) {
+  border: 1px solid var(--w10-control-edge);
+  background-color: var(--w10-field);
+}
+body[data-design="windows10"] .unit-input:focus-within {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 1px;
+}
+body[data-design="windows10"] .start-button { justify-content: flex-start; }
+body[data-design="windows10"] .primary-button { border: 1px solid transparent; }
+body[data-design="windows10"] .primary-button:hover { border-color: currentColor; }
+body[data-design="windows10"] .secondary-button {
+  background: var(--w10-pane);
+  color: var(--w10-ink);
+  border: 1px solid var(--w10-line);
+}
+body[data-design="windows10"] :is(.secondary-button, .preset-row button):hover {
+  border-color: var(--w10-control-edge);
+  background: var(--w10-hover);
+}
+
+body[data-design="windows10"] .stage-card {
+  border-color: var(--w10-line);
+  background: var(--w10-tile);
+}
+body[data-design="windows10"] .orbit { display: none; }
+body[data-design="windows10"] .monitor-screen {
+  border-radius: 3px;
+  background: #33373b;
+  border-color: #575a5f;
+  box-shadow: 0 2px 3px #0002;
+  transform: none;
+}
+body[data-design="windows10"] .screen-grid {
+  border-radius: 0;
+  background: linear-gradient(115deg, transparent 57%, #ffffff20 57%, #ffffff20 76%, transparent 76%),
+              linear-gradient(38deg, #253644, color-mix(in srgb, var(--md-sys-color-primary) 56%, #446578));
+}
+body[data-design="windows10"] .screen-grid::after { display: none; }
+body[data-design="windows10"] .screen-mark { transform: translate(-50%, -50%); }
+body[data-design="windows10"] .screen-mark span { border-radius: 0; background: #fff; }
+body[data-design="windows10"] .monitor-foot { border-radius: 1px; background: #656a70; }
+body[data-design="windows10"] .phone { box-shadow: 0 2px 4px #0003; }
+body[data-design="windows10"] .status-badge { background: var(--w10-paper); }
+
+body[data-design="windows10"] .summary-card {
+  background: var(--w10-tile);
+  border: 1px solid transparent;
+}
+body[data-design="windows10"] :is(.summary-card, .tool-card):hover {
+  transform: none;
+  border-color: var(--w10-control-edge);
+}
+body[data-design="windows10"] .summary-symbol {
+  background: transparent;
+  color: var(--md-sys-color-primary);
+}
+body[data-design="windows10"] .info-box {
+  border-inline-start: 3px solid var(--md-sys-color-primary);
+  background: var(--w10-tile);
+}
+body[data-design="windows10"] .design-choice.active {
+  border-color: var(--md-sys-color-primary);
+  background: var(--w10-tile);
+}
+body[data-design="windows10"] .color-presets button { border-radius: 0; }
+body[data-design="windows10"] :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--w10-ink);
+  outline-offset: 2px;
+}
+body[data-design="windows10"] .nav-item:focus-visible { outline-offset: -3px; }
+
+body[data-design="windows10"][data-motion="false"] :is(button, .switch),
+body[data-design="windows10"][data-motion="false"] .switch::before {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-design="windows10"] :is(button, .switch),
+  body[data-design="windows10"] .switch::before { transition: none; }
+}
+
+/* The tile depicts a navigation rail and pivot header, including while another theme is selected. */
+.design-preview.windows10-preview {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: linear-gradient(to right, #d6d8da 28%, #fff 28%);
+}
+.windows10-preview span:first-child {
+  inset: 23% 72% auto 0;
+  height: 16%;
+  border-radius: 0;
+  border-inline-start: 3px solid var(--md-sys-color-primary);
+  background: #b9bdc0;
+}
+.windows10-preview span:nth-child(2) {
+  inset: 21% 17% auto 37%;
+  height: 9%;
+  border-radius: 0;
+  background: #4e5358;
+}
+.windows10-preview i {
+  inset: 47% 13% auto 37%;
+  width: auto;
+  height: 28%;
+  border-radius: 0;
+  background: linear-gradient(to right, var(--md-sys-color-primary) 44%, transparent 44%, transparent 50%, #d6d8da 50%);
+  opacity: 1;
+}
+
+@media (forced-colors: active) {
+  body[data-design="windows10"] .nav-item.active::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  body[data-design="windows10"] .segmented button.active {
+    box-shadow: none;
+    border-block-end: 3px solid Highlight;
+  }
+  body[data-design="windows10"] .summary-card { border-color: ButtonText; }
+  body[data-design="windows10"] .design-choice.active { outline: 2px solid Highlight; }
+}
+
+@media (max-width: 900px) {
+  body[data-design="windows10"] .sidebar .brand { margin-inline: auto; }
+}

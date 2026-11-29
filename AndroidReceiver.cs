@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -34,11 +35,47 @@ namespace MirrorDesk
     {
         readonly string directory = Path.Combine(StudioFiles.AppRoot, "scrcpy");
         Process session;
+        IntPtr styledWindow;
         readonly object outputGate = new object();
         readonly Queue<string> recentOutput = new Queue<string>();
         internal bool Running { get { try { return session != null && !session.HasExited; } catch (InvalidOperationException) { return false; } } }
+        internal bool HasWindow { get { return styledWindow!=IntPtr.Zero && Running; } }
         internal bool Available { get { return File.Exists(Path.Combine(directory,"scrcpy.exe")) && File.Exists(Path.Combine(directory,"adb.exe")) && File.Exists(Path.Combine(directory,"scrcpy-server")); } }
         internal string LastOutput { get { lock(outputGate) return String.Join("\n",recentOutput); } }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool IsIconic(IntPtr hwnd);
+        [DllImport("user32.dll")]
+        static extern bool ShowWindowAsync(IntPtr hwnd,int command);
+        [DllImport("user32.dll")]
+        static extern bool SetForegroundWindow(IntPtr hwnd);
+
+        IntPtr SessionWindow()
+        {
+            if(!Running) return IntPtr.Zero;
+            try {
+                session.Refresh();
+                return session.MainWindowHandle;
+            } catch(InvalidOperationException) { return IntPtr.Zero; }
+            catch(System.ComponentModel.Win32Exception) { return IntPtr.Zero; }
+        }
+
+        internal void ApplyAppearance(PreviewChrome chrome,bool force=false)
+        {
+            var window=SessionWindow();
+            if(window==IntPtr.Zero || (!force && window==styledWindow)) return;
+            chrome.ApplyCaption(window);
+            styledWindow=window;
+        }
+
+        internal void ShowWindow()
+        {
+            var window=SessionWindow();
+            if(window==IntPtr.Zero) return;
+            if(IsIconic(window)) ShowWindowAsync(window,9);
+            SetForegroundWindow(window);
+        }
         internal static bool ValidSerial(string serial) { return Regex.IsMatch(serial ?? "", @"^[a-zA-Z0-9_.:\[\]%-]{1,128}$"); }
         internal static bool ValidAddress(string address) { return Regex.IsMatch(address ?? "", @"^(?:[a-zA-Z0-9][a-zA-Z0-9.\-]{0,252}|\[[0-9a-fA-F:]+\]):[0-9]{1,5}$") && Int32.TryParse(address.Substring(address.LastIndexOf(':')+1),out int port) && port>0 && port<=65535; }
         ProcessStartInfo Info(string exe, IEnumerable<string> arguments) { return new ProcessStartInfo(Path.Combine(directory,exe),ProcessArguments.Join(arguments)) { WorkingDirectory=directory,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8 }; }
@@ -85,6 +122,8 @@ namespace MirrorDesk
                 "--video-bit-rate="+settings.VideoBitrate+"M","--max-fps="+settings.Fps,"--video-buffer="+settings.VideoBuffer,
                 "--audio-buffer="+settings.AudioBuffer,"--audio-output-buffer="+settings.AudioOutputBuffer,"--audio-codec=opus","--audio-bit-rate="+settings.AudioBitrate+"K" };
             if(!settings.NativeResolution) args.Add("--max-size="+Math.Max(settings.Width,settings.Height));
+            var matte=PreviewChrome.FromSettings(settings).Matte;
+            args.Add(String.Format("--background-color=#{0:X2}{1:X2}{2:X2}",matte.R,matte.G,matte.B));
             if(!settings.PlayAudio) args.Add("--no-audio");
             if(settings.AlwaysOnTop) args.Add("--always-on-top");
             if(settings.StayAwake) args.Add("--stay-awake");
@@ -105,12 +144,14 @@ namespace MirrorDesk
             if(selected==null || selected.state!="device") throw new InvalidOperationException("Unlock the phone and authorize USB debugging, then refresh.");
             var info=Info("scrcpy.exe",BuildArguments(settings));
             lock(outputGate) recentOutput.Clear();
+            styledWindow=IntPtr.Zero;
             session=new Process { StartInfo=info,EnableRaisingEvents=true };
             DataReceivedEventHandler received=(s,e)=> { if(e.Data==null) return; lock(outputGate) { recentOutput.Enqueue(e.Data); while(recentOutput.Count>12) recentOutput.Dequeue(); } StudioFiles.Log("scrcpy "+e.Data); };
             session.OutputDataReceived+=received; session.ErrorDataReceived+=received;
             session.Start(); session.BeginOutputReadLine(); session.BeginErrorReadLine();
             await Task.Delay(650);
             if(!Running) throw new InvalidOperationException(LastOutput);
+            ApplyAppearance(PreviewChrome.FromSettings(settings));
         }
         internal async Task Stop()
         {

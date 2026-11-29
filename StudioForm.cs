@@ -20,6 +20,7 @@ namespace MirrorDesk
 {
     internal sealed class StudioForm : Form
     {
+        static readonly Size StartupClientSize = new Size(1380,880);
         readonly WebView2 browser=new WebView2 { Dock=DockStyle.Fill,DefaultBackgroundColor=Color.FromArgb(248,247,252) };
         readonly AndroidReceiver android=new AndroidReceiver();
         readonly EngineClient apple=new EngineClient();
@@ -29,6 +30,7 @@ namespace MirrorDesk
         readonly SemaphoreSlim actions=new SemaphoreSlim(1,1);
         StudioSettings settings;
         PreviewWindow preview;
+        PreviewChrome previewChrome;
         string engineRoot, activePlatform, sourceId, statusZh, statusEn;
         string status { get { return T(statusZh,statusEn); } set { statusZh=statusEn=value; } }
         void SetStatus(string zh,string en) { statusZh=zh;statusEn=en; }
@@ -43,15 +45,39 @@ namespace MirrorDesk
             settings=StudioFiles.Load();
             if(!Environment.Is64BitOperatingSystem) settings.Platform="android";
             Text="WeiMirror · Studio"; StartPosition=FormStartPosition.CenterScreen;
-            AutoScaleMode=AutoScaleMode.Dpi; ClientSize=new Size(1280,820); MinimumSize=new Size(920,680);
+            AutoScaleMode=AutoScaleMode.Dpi; ClientSize=StartupClientSize; MinimumSize=new Size(920,680);
+            Load+=SizeForStartupMonitor;
             using(var icon=Assembly.GetExecutingAssembly().GetManifestResourceStream("WeiMirror.ico")) if(icon!=null) Icon=new Icon(icon);
             Controls.Add(browser); SetStatus("连接设备，开始投屏。","Connect a device to get started.");
+            HandleCreated+=(s,e)=>ApplyPreviewAppearance();
             poll.Tick+=async(s,e)=>await Poll();
             geometrySave.Tick+=(s,e)=> {geometrySave.Stop();SaveCurrentSettings();};
             Shown+=async(s,e)=>await InitializeBrowser();
             FormClosing+=CloseStudio;
             Resize+=(s,e)=>Send("visibility",WindowState!=FormWindowState.Minimized);
         }
+        internal static Rectangle CalculateStartupBounds(Rectangle workArea, int dpi, Size frame)
+        {
+            // ClientSize and the live window frame are device pixels. Scale only the desktop gutter.
+            int margin = DpiLayout.Pixels(12,dpi / 96f);
+            Size desired = StartupClientSize + frame;
+            int width = Math.Min(desired.Width, Math.Max(1,workArea.Width - 2 * margin));
+            int height = Math.Min(desired.Height, Math.Max(1,workArea.Height - 2 * margin));
+            return new Rectangle(workArea.Left + (workArea.Width - width) / 2,
+                workArea.Top + (workArea.Height - height) / 2,width,height);
+        }
+
+        void SizeForStartupMonitor(object sender, EventArgs e)
+        {
+            Load-=SizeForStartupMonitor;
+            if (StartPosition != FormStartPosition.CenterScreen || WindowState != FormWindowState.Normal) return;
+            // The HWND now has the launch monitor's DPI and the actual non-client frame.
+            var bounds = CalculateStartupBounds(Screen.FromControl(this).WorkingArea,
+                DpiLayout.Read(this), Size - ClientSize);
+            MinimumSize = new Size(Math.Min(MinimumSize.Width,bounds.Width),Math.Min(MinimumSize.Height,bounds.Height));
+            Bounds = bounds;
+        }
+
         async Task InitializeBrowser()
         {
             try {
@@ -86,13 +112,34 @@ namespace MirrorDesk
         async void Receive(object sender,CoreWebView2WebMessageReceivedEventArgs e)
         {
             if(closing || !e.Source.StartsWith("https://weimirror.local/",StringComparison.Ordinal)) return;
-            await actions.WaitAsync();
+            bool ownsAction = false;
             string action=null;
             try {
                 if(closing) return;
                 if(e.WebMessageAsJson.Length>32768) throw new InvalidDataException("Message too large.");
                 var data=StudioFiles.Json.Deserialize<Dictionary<string,object>>(e.WebMessageAsJson);
                 action=Convert.ToString(data["action"]);
+                if(action=="selectDesign") {
+                    string design=Convert.ToString(data["design"]);
+                    if (!StudioSettings.IsKnownDesign(design)) throw new ArgumentException("Unknown design.");
+                    string previousDesign=settings.Design;
+                    bool wasManual=settings.DesignManuallySelected;
+                    try {
+                        settings.Design=design;
+                        settings.DesignManuallySelected=true;
+                        StudioFiles.Save(settings);
+                    } catch {
+                        settings.Design=previousDesign;
+                        settings.DesignManuallySelected=wasManual;
+                        Send("designPreference",new { design=previousDesign, manual=wasManual });
+                        throw;
+                    }
+                    ApplyPreviewAppearance();
+                    return;
+                }
+                await actions.WaitAsync();
+                ownsAction = true;
+                if(closing) return;
                 if(action=="ready") { ready=true; Send("init",new { settings,appleDownloadDirectory=AppleDownloadDirectory,version=typeof(StudioForm).Assembly.GetName().Version.ToString(3),portable=StudioFiles.Portable,androidAvailable=android.Available,appleAvailable=Environment.Is64BitOperatingSystem,componentsReady=engineRoot!=null }); Push(); poll.Start(); return; }
                 if(action=="save") {
                     var next=ReadStudioSettings(data["settings"]);
@@ -100,9 +147,12 @@ namespace MirrorDesk
                     bool changed=next.Platform!=settings.Platform || next.Transport!=settings.Transport;
                     if(changed && (streaming||listening||reconnecting||android.Running)) await Stop();
                     bool audioChanged=next.PlayAudio!=settings.PlayAudio;
+                    next.Design=settings.Design;
+                    next.DesignManuallySelected=settings.DesignManuallySelected;
                     settings=next; StudioFiles.Save(settings);
                     if(audioChanged && streaming) await apple.Call("audio","enabled",settings.PlayAudio);
-                    if(preview!=null) { preview.Pinned=settings.AlwaysOnTop; ApplyPreviewAppearance(); }
+                    if(preview!=null) preview.Pinned=settings.AlwaysOnTop;
+                    ApplyPreviewAppearance();
                     if(changed) { devices=new object[0]; Send("devices",devices); }
                     Push(); return;
                 }
@@ -166,7 +216,10 @@ namespace MirrorDesk
                             if(picker.ShowDialog(this)==DialogResult.OK) { settings.RecordPath=picker.FileName; StudioFiles.Save(settings); Send("recordPath",settings.RecordPath); } break;
                     case "screenshot": await Screenshot(); break;
                     case "wallpaper": Send("wallpaper",WallpaperPixels()); break;
-                    case "showPreview": if(preview!=null) { preview.Show(); if(preview.WindowState==FormWindowState.Minimized) preview.WindowState=FormWindowState.Normal; preview.Activate(); } break;
+                    case "showPreview":
+                        if(preview!=null) { preview.Show(); if(preview.WindowState==FormWindowState.Minimized) preview.WindowState=FormWindowState.Normal; preview.Activate(); }
+                        else if(android.Running) android.ShowWindow();
+                        break;
                     case "exportSource": BundledFiles.Export(this,false); break;
                     case "latency": BundledFiles.OpenBenchmark(this); break;
                     case "exportLogs": ExportLogs(); break;
@@ -185,7 +238,7 @@ namespace MirrorDesk
                 if(action=="prepareApple"||action=="importApple") Send("progress",new { value=0,message=error,failed=true });
                 status=error; Send("error",error); Push();
             }
-            finally { actions.Release(); }
+            finally { if (ownsAction) actions.Release(); }
         }
         string AppleDownloadDirectory { get { return RuntimePack.GetDownloadDirectory(settings.AppleDownloadDirectory); } }
 
@@ -193,6 +246,8 @@ namespace MirrorDesk
         {
             var next=StudioFiles.Json.Deserialize<StudioSettings>(StudioFiles.Json.Serialize(data));
             next.AppleDownloadDirectory=settings.AppleDownloadDirectory;
+            next.Design=settings.Design;
+            next.DesignManuallySelected=settings.DesignManuallySelected;
             next.Validate();
             return next;
         }
@@ -241,10 +296,11 @@ namespace MirrorDesk
         async Task StartAppleDevice(string id,bool wireless,PreviewWindow retained=null)
         {
             var window=retained ?? new PreviewWindow { Icon=Icon,Pinned=settings.AlwaysOnTop,AlwaysShowToolbar=true };
-            preview=window; ApplyPreviewAppearance(); LocalizePreview(window);
+            preview=window; ApplyPreviewAppearance();
+            window.SetOverlay(T("等待第一帧…","Waiting for the first frame…"));
             if(retained==null) {
                 window.RestorePreviewLayout(settings.PreviewLayout);
-                window.SetSource(wireless ? settings.ReceiverName : "Apple · USB");
+                window.SetSource(wireless ? "AirPlay · "+settings.ReceiverName : "Apple · USB");
                 window.PinChanged+=(s,e)=> {settings.AlwaysOnTop=window.Pinned;SaveCurrentSettings();Send("pin",settings.AlwaysOnTop);};
                 window.PreviewLayoutChanged+=(s,e)=> {settings.PreviewLayout=window.CapturePreviewLayout();Send("previewLayout",settings.PreviewLayout);geometrySave.Stop();geometrySave.Start();};
                 window.StopRequested+=async(s,e)=> { await actions.WaitAsync(); try { if(!closing) { busy=true; await Stop(); } } catch(Exception ex) { status=ex.Message; } finally { busy=false; Push(); actions.Release(); } };
@@ -252,7 +308,6 @@ namespace MirrorDesk
                 window.Surface.HandleCreated+=async(s,e)=> { if(streaming && preview==window) try { await apple.Call("preview","hwnd",window.Surface.Handle.ToInt64()); } catch(Exception ex) { StudioFiles.Log(ex.Message); } };
                 window.Show();
             }
-            window.SetOverlay(T("等待第一帧…","Waiting for the first frame…"));
             try {
                 await apple.Call("start","id",id,"wireless",wireless,"hwnd",window.Surface.Handle.ToInt64(),"audio",settings.PlayAudio,"buffer",settings.AudioBuffer,
                     "width",settings.NativeResolution ? 0 : settings.Width,"height",settings.NativeResolution ? 0 : settings.Height,"fps",Math.Min(60,settings.Fps));
@@ -287,6 +342,7 @@ namespace MirrorDesk
             try {
                 if(activePlatform=="android") {
                     if(!android.Running) { activePlatform=null; SetStatus("Android 投屏已结束。","Android mirroring ended."); string text=android.LastOutput; if(text.IndexOf("ERROR",StringComparison.OrdinalIgnoreCase)>=0) Send("error",text); }
+                    else if(previewChrome!=null) android.ApplyAppearance(previewChrome);
                 } else if(reconnecting) {
                     if(++retryTicks%4==0 && preview!=null && !preview.IsDisposed) {
                         await EnsureApple();var candidates=(IEnumerable)await apple.Call("usbFast");
@@ -328,15 +384,21 @@ namespace MirrorDesk
         }
         void ApplyPreviewAppearance()
         {
-            if(preview==null) return;
-            Color accent=ColorTranslator.FromHtml(settings.Seed);
-            bool dark=settings.ColorMode=="dark" || (settings.ColorMode=="system" && Convert.ToInt32(Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1))==0);
-            preview.ApplyPalette(new AppPalette(ThemeOptions.CustomIndex,dark,new CustomThemeColors(accent,Color.FromArgb(247,247,252),Color.FromArgb(22,23,29))));
-            preview.UseEnglish(settings.Language=="en");
+            previewChrome=PreviewChrome.FromSettings(settings);
+            if(IsHandleCreated) previewChrome.ApplyCaption(Handle);
+            if(preview!=null) {
+                preview.ApplyChrome(previewChrome,settings.Motion);
+                preview.UseEnglish(settings.Language=="en");
+            }
+            android.ApplyAppearance(previewChrome,true);
         }
-        void LocalizePreview(Control control)
+
+        protected override void WndProc(ref Message message)
         {
-            if(control is PreviewWindow window) window.UseEnglish(settings.Language=="en");
+            base.WndProc(ref message);
+            const int SettingChange=0x001a, SystemColorChange=0x0015;
+            if((message.Msg==SettingChange || message.Msg==SystemColorChange) && settings!=null && IsHandleCreated && !closing)
+                ApplyPreviewAppearance();
         }
         async Task Screenshot()
         {
@@ -373,7 +435,7 @@ namespace MirrorDesk
         }
         void Send(string kind,object data) { if(ready && !closed && browser.CoreWebView2!=null) browser.CoreWebView2.PostWebMessageAsJson(StudioFiles.Json.Serialize(new { kind,data })); }
         void SaveCurrentSettings() {try {StudioFiles.Save(settings);}catch(Exception ex){StudioFiles.Log(ex.Message);}}
-        void Push() { Send("state",new { busy,connected=streaming||android.Running,listening,reconnecting,status,componentsReady=engineRoot!=null,platform=settings.Platform,canSnapshot=streaming||android.Running }); }
+        void Push() { Send("state",new { busy,connected=streaming||android.Running,listening,reconnecting,status,componentsReady=engineRoot!=null,platform=settings.Platform,canSnapshot=streaming||android.Running,canShowPreview=preview!=null||android.HasWindow }); }
         async void CloseStudio(object sender,FormClosingEventArgs e)
         {
             if(closed) return; e.Cancel=true; if(closing) return; closing=true; poll.Stop(); geometrySave.Stop(); lifetime.Cancel();

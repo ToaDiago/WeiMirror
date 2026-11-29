@@ -1,20 +1,20 @@
 # WeiMirror Studio
 
-**2.0.0** is a local Windows mirroring workspace for Android, iPhone and iPad, with Simplified Chinese / English and switchable Material 3 / Liquid Glass themes.
+**2.0.1** is a local Windows mirroring workspace for Android, iPhone and iPad, with Simplified Chinese / English and Windows 10, Windows 11, Material 3 and Liquid Glass themes.
 
-[简体中文](README.md) · [Download 2.0.0](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.0) · [Build instructions](BUILD.md) · [Report an issue](https://github.com/TripleNova/WeiMirror/issues)
+[简体中文](README.md) · [Download 2.0.1](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.1) · [Build instructions](BUILD.md) · [Report an issue](https://github.com/TripleNova/WeiMirror/issues)
 
-![Material 3 workspace](docs/assets/material-light.png)
+![Windows 11 workspace](docs/assets/windows11-light.png)
 
 ## Downloads
 
 | Windows architecture | Installer | Portable |
 | --- | --- | --- |
-| x64 — most Intel / AMD computers | [WeiMirror_setup_x64.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_x64.exe) | [WeiMirror_portable_x64.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_x64.zip) |
-| x86 — 32-bit | [WeiMirror_setup_x86.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_x86.exe) | [WeiMirror_portable_x86.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_x86.zip) |
-| ARM64 | [WeiMirror_setup_arm.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_arm.exe) | [WeiMirror_portable_arm.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_arm.zip) |
+| x64 — most Intel / AMD computers | [WeiMirror_setup_x64.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_setup_x64.exe) | [WeiMirror_portable_x64.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_portable_x64.zip) |
+| x86 — 32-bit | [WeiMirror_setup_x86.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_setup_x86.exe) | [WeiMirror_portable_x86.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_portable_x86.zip) |
+| ARM64 | [WeiMirror_setup_arm.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_setup_arm.exe) | [WeiMirror_portable_arm.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_portable_arm.zip) |
 
-[Complete build source](https://github.com/TripleNova/WeiMirror/archive/refs/tags/v2.0.0.zip) · [SHA-256 checksums](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.0) · [Validation and limitations](docs/VALIDATION-2.0.md)
+[Complete build source](https://github.com/TripleNova/WeiMirror/archive/refs/tags/v2.0.1.zip) · [SHA-256 checksums](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.1) · [Validation and limitations](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.1)
 
 Receiver audio queue changes have automated coverage, but **phone-to-headphone latency has not been measured on physical devices**. The default 20 ms buffer is a receiver target, not an end-to-end latency claim.
 
@@ -26,11 +26,15 @@ Receiver audio queue changes have automated coverage, but **phone-to-headphone l
 
 The interface has five destinations: Workspace, Audio & video, Appearance, Components, and Tools & about. Media rendering remains in a separate preview window, outside WebView2.
 
-## Two themes, one color system
+## Appearance
 
-Material 3 uses tonal surfaces, rounded containers and clear navigation. Liquid Glass adds an animated fluid backdrop, Gaussian background blur, refraction and edge highlights while keeping text sharp. Both use the official Material Color Utilities 0.4.0 HCT palette, with 12 seed presets, custom color, image extraction and desktop wallpaper extraction.
+On first launch, WeiMirror selects the Windows 10 or Windows 11 appearance for your system. Select any theme in Appearance to keep it across launches. Light and dark mode can follow the system independently.
+
+Windows 10 uses squared controls and underlined tabs. Windows 11 uses softly tinted surfaces and compact rounded controls. Material 3 uses tonal surfaces, and Liquid Glass uses frosted panels with edge highlights. All four use the official Material Color Utilities 0.4.0 HCT palette, with 12 seed presets, custom color, image extraction and desktop wallpaper extraction.
 
 ![Liquid Glass dark workspace](docs/assets/glass-dark.png)
+
+![Windows 10 workspace](docs/assets/windows10-light.png)
 
 Light, dark and system color modes are supported. Background animation pauses when minimized and respects reduced-motion preferences. Original SVG and multi-size icon generation sources are in `branding/`.
 

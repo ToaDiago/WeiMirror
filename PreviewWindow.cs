@@ -1,33 +1,26 @@
 using System;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 namespace MirrorDesk
 {
     internal sealed partial class PreviewWindow : Form
     {
-        static readonly Color BarColor = Color.FromArgb(21, 34, 43);
-        static readonly Color ButtonColor = Color.FromArgb(41, 59, 69);
-        static readonly Color ButtonEdge = Color.FromArgb(73, 97, 108);
-        static readonly Color ActiveColor = Color.FromArgb(15, 92, 87);
-        static readonly Color LightText = Color.FromArgb(235, 245, 246);
-        static readonly Color ActiveText = Color.FromArgb(198, 252, 232);
-        readonly Panel toolbar = new Panel { Name="PreviewToolbar", BackColor=BarColor, Visible=false };
+        readonly Panel toolbar = new Panel { Name="PreviewToolbar", Visible=false };
         readonly Panel stage = new Panel { Dock = DockStyle.None, BackColor = Color.Black };
         readonly Panel surface = new Panel { Name = "VideoSurface", Dock = DockStyle.Fill, BackColor = Color.Black };
-        readonly Label overlay = Theme.Label("", 16, Color.FromArgb(222, 235, 236));
-        readonly Label stats = Theme.Label("", 13, LightText);
-        readonly Label feedback = Theme.Label("", 13, LightText);
+        readonly PreviewWaiting overlay = new PreviewWaiting();
+        readonly Label stats = Theme.Label("", 10, Theme.Muted);
+        readonly Label feedback = Theme.Label("", 10, Theme.Ink);
         readonly Timer toolbarTimer = new Timer { Interval = 100 };
         readonly Timer feedbackTimer = new Timer { Interval = 4000 };
-        readonly Button pin = new Button { Name = "PinPreview", Text = "置顶" };
-        readonly Button snapshot = new Button { Name = "SaveSnapshot", Text = "截图" };
-        readonly Button full = new Button { Name = "FullPreview", Text = "全屏" };
-        readonly Button aspect = new Button { Name = "FollowAspect", Text = "跟随比例", AccessibleName = "窗口随画面比例调整" };
+        readonly PreviewToolButton pin = new PreviewToolButton(PreviewGlyph.Pin) { Name = "PinPreview", Text = "置顶" };
+        readonly PreviewToolButton snapshot = new PreviewToolButton(PreviewGlyph.Snapshot) { Name = "SaveSnapshot", Text = "截图" };
+        readonly PreviewToolButton full = new PreviewToolButton(PreviewGlyph.Full) { Name = "FullPreview", Text = "全屏" };
+        readonly PreviewToolButton aspect = new PreviewToolButton(PreviewGlyph.Aspect) { Name = "FollowAspect", Text = "跟随比例", AccessibleName = "窗口随画面比例调整" };
         readonly ToolTip tips = new ToolTip();
         DpiLayout previewDpi;
-        AppPalette palette;
+        PreviewChrome chrome;
         bool showToolbar;
         bool closePending, controllerClosing, snapshotAvailable, snapshotBusy, layingOut;
         string currentStats = "", snapshotMessage = "";
@@ -76,7 +69,7 @@ namespace MirrorDesk
         public PreviewWindow()
         {
             Text = "微映投屏";
-            Font = Theme.Font(13);
+            Font = Theme.Font(10);
             AutoScaleMode = AutoScaleMode.None;
             KeyPreview = true;
             ShowInTaskbar = true;
@@ -112,10 +105,6 @@ namespace MirrorDesk
             ClientSizeChanged += delegate { LayoutTools(); };
             snapshot.Enabled = false;
 
-            overlay.Name = "PreviewOverlay";
-            overlay.BackColor = Theme.Stage;
-            overlay.TextAlign = ContentAlignment.MiddleCenter;
-            overlay.Padding = new Padding(20);
             overlay.Visible = false;
             stage.Controls.Add(surface);
             stage.Controls.Add(overlay);
@@ -123,7 +112,6 @@ namespace MirrorDesk
             feedback.Dock = DockStyle.None;
             feedback.UseMnemonic = false;
             feedback.Visible = false;
-            feedback.BackColor = BarColor;
             stage.Controls.Add(feedback);
             overlay.BringToFront();
             stage.SizeChanged += delegate { LayoutFeedback(); };
@@ -135,6 +123,8 @@ namespace MirrorDesk
             Controls.Add(stage);
             Controls.Add(toolbar);
             toolbar.BringToFront();
+            toolbar.Paint+=PaintToolbar;
+            ApplyPalette(new AppPalette(0,true));
             toolbarTimer.Tick+=delegate { UpdateToolbar(); };
             Activated+=delegate { UpdateToolbar(); };
             Deactivate+=delegate { if (!showToolbar) SetToolbarVisible(false); };
@@ -148,7 +138,7 @@ namespace MirrorDesk
         {
             ScalePreview(DpiLayout.Read(this));
             LoadPlacement();
-            palette?.ApplyCaption(this);
+            chrome.ApplyCaption(Handle);
             toolbarTimer.Start();
             LayoutTools();
             base.OnLoad(e);
@@ -159,7 +149,6 @@ namespace MirrorDesk
             if (!previewDpi.Apply(dpi)) return;
             designMinimum=new Size(DpiLayout.Pixels(360,dpi/96f),DpiLayout.Pixels(240,dpi/96f));
             LimitMinimum(Screen.FromControl(this).WorkingArea);
-            CreateButtonIcons();
             LayoutTools();
         }
 
@@ -171,82 +160,67 @@ namespace MirrorDesk
 
         public void ApplyPalette(AppPalette next)
         {
-            palette=next;
-            palette.ApplyCaption(this);
-            toolbar.BackColor=feedback.BackColor=next.Header;
-            foreach (var button in new[]{pin,snapshot,aspect,full})
+            ApplyChrome(new PreviewChrome(next,next.Field,Theme.Stage,12),true);
+        }
+
+        internal void ApplyChrome(PreviewChrome next,bool motion)
+        {
+            chrome=next;
+            if(IsHandleCreated) chrome.ApplyCaption(Handle);
+            toolbar.BackColor=feedback.BackColor=next.Surface;
+            stats.ForeColor=next.Muted;
+            feedback.ForeColor=next.Ink;
+            overlay.Motion=motion;
+            overlay.ApplyChrome(next);
+            foreach(var button in new[] { pin,snapshot,aspect,full })
                 StyleButton(button,button==pin ? Pinned : button==aspect && followAspect);
+            toolbar.Invalidate();
         }
 
-        void StyleButton(Button button, bool active)
-        {
-            if (palette!=null) {
-                palette.StyleButton(button,active,!active);
-                return;
-            }
-            button.ForeColor = active ? ActiveText : LightText;
-            button.BackColor = active ? ActiveColor : ButtonColor;
-            button.FlatAppearance.BorderColor = active ? Color.FromArgb(86,179,157) : ButtonEdge;
-            button.FlatAppearance.MouseOverBackColor = active ? Color.FromArgb(18,108,100) : Color.FromArgb(53,77,87);
-            button.FlatAppearance.MouseDownBackColor = active ? Color.FromArgb(20,121,111) : Color.FromArgb(61,88,100);
-        }
+        void StyleButton(PreviewToolButton button,bool active) { button.Style(chrome,active); }
 
-        void CreateButtonIcons()
+        void PaintToolbar(object sender,PaintEventArgs e)
         {
-            int size = Math.Max(16, Font.Height-3);
-            foreach (var button in new[] { pin, snapshot, aspect, full })
-            {
-                var bitmap = new Bitmap(size,size);
-                using (var g = Graphics.FromImage(bitmap))
-                using (var pen = new Pen(LightText,1.6f))
-                {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    g.ScaleTransform(size/24f,size/24f);
-                    pen.StartCap=pen.EndCap=LineCap.Round;
-                    pen.LineJoin=LineJoin.Round;
-                    if (button == pin) {
-                        g.DrawPolygon(pen,new[] { new Point(8,4),new Point(16,4),new Point(15,7),new Point(15,11),new Point(18,14),new Point(6,14),new Point(9,11),new Point(9,7) });
-                        g.DrawLine(pen,12,14,12,20);
-                    } else if (button == snapshot) {
-                        g.DrawPolygon(pen,new[] { new Point(3,8),new Point(7,8),new Point(9,5),new Point(15,5),new Point(17,8),new Point(21,8),new Point(21,19),new Point(3,19) });
-                        g.DrawEllipse(pen,8.5f,9.5f,7,7);
-                    } else if (button == aspect) {
-                        g.DrawRectangle(pen,2,4,15,12);
-                        g.DrawRectangle(pen,13,8,9,13);
-                    } else {
-                        g.DrawLines(pen,new[] { new Point(4,10),new Point(4,5),new Point(9,5) });
-                        g.DrawLines(pen,new[] { new Point(15,5),new Point(20,5),new Point(20,10) });
-                        g.DrawLines(pen,new[] { new Point(20,14),new Point(20,19),new Point(15,19) });
-                        g.DrawLines(pen,new[] { new Point(9,19),new Point(4,19),new Point(4,14) });
-                    }
-                }
-                var old = button.Image; button.Image = bitmap; old?.Dispose();
-            }
+            if(chrome==null) return;
+            Color edge=SystemInformation.HighContrast ? SystemColors.WindowText :
+                AppPalette.Blend(chrome.Surface,chrome.Ink,.17);
+            using(var pen=new Pen(edge)) e.Graphics.DrawLine(pen,0,toolbar.Height-1,toolbar.Width,toolbar.Height-1);
+            int diameter=Math.Max(5,stats.Font.Height/2), inset=Math.Max(5,Font.Height/4)*2;
+            if(stats.Left<=inset || stats.Height<diameter) return;
+            Color dot=overlay.Visible || currentStats.Length==0 || SystemInformation.HighContrast ? chrome.Accent :
+                ColorTranslator.FromHtml(chrome.Palette.Dark ? "#86d5ab" : "#27794f");
+            e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using(var brush=new SolidBrush(dot))
+                e.Graphics.FillEllipse(brush,inset,stats.Top+(stats.Height-diameter)/2,diameter,diameter);
         }
 
         // Width breakpoints also drive the prospective video size before a device rotates.
         int ArrangeToolbar(int width,bool apply)
         {
-            int gap=Math.Max(5,Font.Height/4), outer=2*gap, h=Font.Height+3*gap;
-            int icon=pin.Image==null ? Font.Height : pin.Image.Width;
-            int pinWidth=TextRenderer.MeasureText(Ui("已置顶","Pinned"),Font).Width+icon+3*gap;
-            int other=Math.Max(TextRenderer.MeasureText(snapshot.Text,Font).Width,TextRenderer.MeasureText(full.Text,Font).Width)+icon+3*gap;
-            int aspectWidth=TextRenderer.MeasureText(aspect.Text,Font).Width+icon+3*gap;
-            int group=pinWidth+2*other+aspectWidth+3*gap, available=Math.Max(1,width-2*outer);
-            bool stacked=available<group+gap+TextRenderer.MeasureText("2732 × 2048   59.9 fps",stats.Font).Width;
-            bool doubleRow=available<group;
+            int gap=Math.Max(4,Font.Height/4), outer=2*gap, h=Font.Height+3*gap;
+            int WidthFor(string label) { return TextRenderer.MeasureText(label,Font).Width+Font.Height+4*gap; }
+            int available=Math.Max(1,width-2*outer);
+            var widths=new[] { WidthFor(Ui("已置顶","Pinned")),WidthFor(snapshot.Text),WidthFor(aspect.Text),WidthFor(full.Text) };
+            int group=widths[0]+widths[1]+widths[2]+widths[3]+3*gap;
+            int dot=2*gap+Math.Max(5,stats.Font.Height/2);
+            int minStats=TextRenderer.MeasureText("2732 × 2048 · 59.9 fps",stats.Font).Width+dot;
+            bool compact=available<group+gap+minStats;
+            if(compact) {
+                int buttonWidth=Math.Max(1,Math.Min(h+gap,(available-3*gap)/4));
+                for(int i=0;i<widths.Length;i++) widths[i]=buttonWidth;
+                group=4*buttonWidth+3*gap;
+            }
+            bool stacked=available<group+gap+minStats;
             int top=stacked ? stats.Font.Height+2*gap : gap;
-            int height=top+h+gap+(doubleRow ? h+gap : 0);
+            int height=top+h+gap;
             if (!apply) return height;
-            stats.SetBounds(outer,gap,stacked ? available : available-group-gap,stacked ? stats.Font.Height : h);
+            stats.SetBounds(outer+dot,gap,Math.Max(0,(stacked ? available : available-group-gap)-dot),stacked ? stats.Font.Height : h);
             var buttons=new[]{pin,snapshot,aspect,full};
-            var widths=new[]{pinWidth,other,aspectWidth,other};
-            int x=stacked ? outer : width-outer-group;
+            int x=width-outer-group;
             for (int i=0;i<buttons.Length;i++) {
-                int w=doubleRow ? Math.Max(1,(available-gap)/2) : widths[i];
-                if (doubleRow && i==2) { x=outer; top+=h+gap; }
-                buttons[i].SetBounds(x,top,w,h);
-                x+=w+gap;
+                buttons[i].Compact=compact;
+                buttons[i].SetBounds(x,top,widths[i],h);
+                x+=widths[i]+gap;
             }
             return height;
         }
@@ -315,10 +289,12 @@ namespace MirrorDesk
         public void SetSource(string name)
         {
             sourceCaption=name;
-            Text = String.IsNullOrWhiteSpace(name) ? Ui("微映投屏","WeiMirror") : name + Ui(" · 微映投屏"," · WeiMirror");
+            Text = String.IsNullOrWhiteSpace(name) ? "WeiMirror" : "WeiMirror · "+name;
+            if(currentStats.Length==0) DisplayFeedback();
         }
         internal void UseEnglish(bool value)
         {
+            if(english==value) return;
             english=value;
             pin.Text=Pinned ? Ui("已置顶","Pinned") : Ui("置顶","Pin");
             snapshot.Text=Ui("截图","Screenshot");full.Text=Ui("全屏","Fullscreen");aspect.Text=Ui("跟随比例","Keep aspect");
@@ -334,9 +310,13 @@ namespace MirrorDesk
 
         public void SetStats(string text)
         {
+            bool wasEmpty=currentStats.Length==0;
             currentStats = text ?? "";
-            if (snapshotMessage.Length==0) stats.Text=currentStats;
+            if(snapshotMessage.Length==0) stats.Text=StatusText;
+            if(wasEmpty!=(currentStats.Length==0)) toolbar.Invalidate();
         }
+
+        string StatusText { get { return overlay.Visible || currentStats.Length==0 ? Ui("等待画面","Waiting for video") : currentStats; } }
 
         public void ShowSnapshotResult(string message)
         {
@@ -349,7 +329,7 @@ namespace MirrorDesk
 
         void DisplayFeedback()
         {
-            stats.Text = snapshotMessage.Length==0 ? currentStats : snapshotMessage;
+            stats.Text = snapshotMessage.Length==0 ? StatusText : snapshotMessage;
             tips.SetToolTip(stats,snapshotMessage);
             feedback.Text = snapshotMessage;
             feedback.Visible = !toolbar.Visible && snapshotMessage.Length!=0;
@@ -369,9 +349,13 @@ namespace MirrorDesk
         public void SetOverlay(string text)
         {
             bool show = !String.IsNullOrEmpty(text);
+            if(overlay.Text==(text ?? "") && overlay.Visible==show) return;
             overlay.Text = text ?? "";
             if (show) overlay.BringToFront();
             overlay.Visible = show;
+            if(show) overlay.Reveal();
+            toolbar.Invalidate();
+            DisplayFeedback();
             if (feedback.Visible) feedback.BringToFront();
         }
 
@@ -417,7 +401,7 @@ namespace MirrorDesk
                     IsFullscreen = true;
                 }
             }
-            finally { ResumeLayout(true); arrangingWindow=false; LayoutTools(); UpdateToolbar(); DisplayFeedback(); }
+            finally { ResumeLayout(true); arrangingWindow=false; chrome.ApplyCaption(Handle); LayoutTools(); UpdateToolbar(); DisplayFeedback(); }
             FitIfPending(); RecordPlacement();
         }
 
@@ -447,10 +431,6 @@ namespace MirrorDesk
                 toolbarTimer.Dispose();
                 feedbackTimer.Dispose();
                 tips.Dispose();
-                foreach (var button in new[] { pin, snapshot, aspect, full }) {
-                    var img=button.Image;
-                    if (img!=null) { button.Image=null; img.Dispose(); }
-                }
             }
             base.Dispose(disposing);
         }

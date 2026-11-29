@@ -1,5 +1,7 @@
 using System;
 using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -28,11 +30,80 @@ internal static class PreviewLayoutQA
         var win=new PreviewWindow { Opacity=0,ShowInTaskbar=false };
         win.RestorePreviewLayout(token); win.Show(); Application.DoEvents(); return win;
     }
+    static void CheckChrome(string screenshotDirectory) {
+        using(var w=Open("")) {
+            var settings=new StudioSettings { Design="fluent", ColorMode="dark" };
+            var toolbar=w.Controls.Find("PreviewToolbar",true)[0];
+            var overlay=w.Controls.Find("PreviewOverlay",true)[0];
+            var pin=(Button)w.Controls.Find("PinPreview",true)[0];
+            var snapshot=(Button)w.Controls.Find("SaveSnapshot",true)[0];
+            var full=(Button)w.Controls.Find("FullPreview",true)[0];
+            var stats=w.Controls.Find("PreviewStats",true)[0];
+            IntPtr hwnd=w.Surface.Handle;
+            w.AlwaysShowToolbar=true;
+            w.SetSource("Apple · USB");
+            w.SetOverlay("等待第一帧…");
+            w.UseEnglish(false);
+            w.ApplyChrome(PreviewChrome.FromSettings(settings),false);
+            w.ClientSize=new Size(1080,700);
+            Application.DoEvents();
+            Check(overlay.Visible && w.Text=="WeiMirror · Apple · USB" && !snapshot.Enabled,"waiting chrome identifies the source without enabling capture");
+            Check(overlay.Bounds==w.Surface.Bounds && overlay.Parent.Controls.GetChildIndex(overlay)<overlay.Parent.Controls.GetChildIndex(w.Surface),
+                "the waiting placeholder covers the live renderer until the first frame");
+            if(screenshotDirectory!=null) Capture(w,screenshotDirectory,"apple-fluent-dark.png");
+
+            var colors=new System.Collections.Generic.HashSet<Color>();
+            foreach(string design in new[]{ "material","fluent","windows10","glass" }) {
+                settings.Design=design; settings.ColorMode="light";
+                var colorsForDesign=PreviewChrome.FromSettings(settings);
+                w.ApplyChrome(colorsForDesign,false);
+                colors.Add(toolbar.BackColor);
+                Check(toolbar.BackColor==colorsForDesign.Surface && w.Surface.Handle==hwnd,
+                    design+" applies its toolbar palette without replacing video");
+            }
+            Check(SystemInformation.HighContrast || colors.Count==4,"all four light themes have distinct toolbar surfaces");
+
+            settings.Design="windows10";
+            w.ApplyChrome(PreviewChrome.FromSettings(settings),false);
+            w.UseEnglish(true);
+            w.SetSource("AirPlay · WeiMirror");
+            w.SetOverlay("Waiting for the first frame…");
+            w.ClientSize=new Size(Math.Max(390,w.MinimumSize.Width),700);
+            Application.DoEvents();
+            Check(pin.Left>=0 && full.Right<=toolbar.Width && snapshot.AccessibleDescription.Contains("Ctrl+S"),
+                "narrow toolbar stays within the window and preserves accessibility");
+            if(screenshotDirectory!=null) Capture(w,screenshotDirectory,"apple-windows10-light.png");
+
+            w.SetOverlay(null);
+            w.SetStats("1920 × 1080 · 59.9 fps");
+            w.SetSnapshotAvailable(true);
+            Check(!overlay.Visible && snapshot.Enabled && stats.Text=="1920 × 1080 · 59.9 fps" && w.Surface.Handle==hwnd,
+                "the first frame removes the placeholder and exposes metrics and screenshot");
+            int requests=0;
+            w.SnapshotRequested+=delegate { requests++; };
+            snapshot.PerformClick();
+            Check(requests==1,"redesigned snapshot button raises the existing action");
+            w.ToggleFullscreen();
+            Check(!toolbar.Visible && w.Surface.Handle==hwnd,"fullscreen removes redesigned chrome and preserves the surface");
+            w.ToggleFullscreen();
+            Check(toolbar.Visible && w.Surface.Handle==hwnd,"returning from fullscreen restores themed controls");
+        }
+    }
+    static void Capture(Form window,string directory,string name) {
+        Directory.CreateDirectory(directory);
+        using(var image=new Bitmap(window.ClientSize.Width,window.ClientSize.Height)) {
+            var toolbar=window.Controls.Find("PreviewToolbar",true)[0];
+            var overlay=window.Controls.Find("PreviewOverlay",true)[0];
+            toolbar.DrawToBitmap(image,toolbar.Bounds);
+            overlay.DrawToBitmap(image,overlay.Parent.Bounds);
+            image.Save(Path.Combine(directory,name),ImageFormat.Png);
+        }
+    }
     [DllImport("kernel32")] static extern IntPtr GetCurrentProcess();
     [DllImport("kernel32")] static extern bool TerminateProcess(IntPtr handle,uint result);
 
     [STAThread]
-    static void Main() {
+    static void Main(string[] args) {
         uint result=0;
         try {
             Application.EnableVisualStyles();
@@ -108,7 +179,8 @@ internal static class PreviewLayoutQA
                 Check(Screen.PrimaryScreen.WorkingArea.Contains(w.Bounds),"stale monitor identifier falls back to available primary screen");
                 w.CloseFromController();
             }
-            Console.WriteLine("Preview layout checks: "+count);
+            CheckChrome(args.Length==0 ? null : args[0]);
+            Console.WriteLine("Preview layout and theme checks: "+count);
         } catch(Exception ex) {Console.Error.WriteLine(ex);result=1;}
         Console.Out.Flush(); Console.Error.Flush(); TerminateProcess(GetCurrentProcess(),result);
     }

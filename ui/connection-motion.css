@@ -1,0 +1,72 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+
+/* The persistent badge carries the state after the brief illustration settles. */
+.stage-card .status-badge.listening i {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body[data-motion="true"] .stage-card:is([data-session-state="listening"], [data-session-state="reconnecting"]) .device-scene::after {
+    content: "";
+    position: absolute;
+    left: calc(13% - 15px);
+    top: calc(17% - 20px);
+    width: 29px;
+    height: 29px;
+    pointer-events: none;
+    border-top: 2px solid;
+    border-left: 2px solid;
+    border-radius: 100% 0 0;
+    color: var(--md-sys-color-primary);
+    transform-origin: bottom right;
+    opacity: 0;
+    animation: receiver-beacon 980ms cubic-bezier(.18, .65, .33, 1) 2;
+  }
+
+  body[data-design="fluent"][data-motion="true"] .stage-card .device-scene::after {
+    color: var(--ribbon-light);
+  }
+
+  body[data-motion="true"] .stage-card[data-session-state="reconnecting"] .device-scene::after {
+    border-style: dashed;
+    border-width: 2px 0 0 2px;
+    animation-name: receiver-retry;
+  }
+
+  body[data-motion="true"] .stage-card[data-session-state="connected"] :is(.phone, .monitor-screen)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 27%, #ffffff18 43%, #ffffff80 50%, #ffffff12 55%, transparent 69%);
+    opacity: 0;
+    animation: mirror-arrival 590ms ease-out both;
+  }
+
+  body[data-motion="true"] .stage-card[data-session-state="connected"] .monitor-screen::after {
+    animation-duration: 720ms;
+    animation-delay: 170ms;
+  }
+
+  body.paused .stage-card :is(.device-scene, .phone, .monitor-screen)::after {
+    animation-play-state: paused !important;
+  }
+}
+
+@keyframes receiver-beacon {
+  0% { opacity: 0; transform: scale(.42); }
+  30% { opacity: .76; }
+  100% { opacity: 0; transform: scale(1.32); }
+}
+
+@keyframes receiver-retry {
+  0% { opacity: 0; transform: scale(1.2); }
+  38% { opacity: .82; }
+  100% { opacity: 0; transform: scale(.55); }
+}
+
+@keyframes mirror-arrival {
+  0% { opacity: 0; transform: translateX(90%); }
+  30% { opacity: .68; }
+  100% { opacity: 0; transform: translateX(-94%); }
+}

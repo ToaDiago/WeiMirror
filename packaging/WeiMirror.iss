@@ -7,7 +7,7 @@
 #ifndef OutputRoot
   #define OutputRoot "..\..\outputs"
 #endif
-#define Version "2.0.0"
+#define Version "2.0.1"
 [Setup]
 AppId={{84AF564B-F272-46B9-9F6A-D71BCD74705E}
 AppName=WeiMirror

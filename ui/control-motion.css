@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+.color-presets button:focus-visible {
+  outline: 2px solid var(--md-sys-color-on-surface);
+  outline-offset: 6px;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body[data-motion="true"]:not(.paused) :is(.segmented button, .icon-button, .preset-row button) {
+    transition: translate 110ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+
+  body[data-motion="true"]:not(.paused) :is(.segmented button, .icon-button, .preset-row button):enabled:active {
+    translate: 0 1px;
+    transition-duration: 60ms;
+  }
+
+  body[data-motion="true"]:not(.paused) .design-preview > span:nth-child(2),
+  body[data-motion="true"]:not(.paused) .summary-arrow {
+    transition: translate 160ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  body[data-motion="true"]:not(.paused) .design-choice:focus-visible .design-preview > span:nth-child(2),
+  body[data-motion="true"]:not(.paused) .summary-card:focus-visible .summary-arrow {
+    translate: 3px 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    body[data-motion="true"]:not(.paused) .design-choice:enabled:hover .design-preview > span:nth-child(2),
+    body[data-motion="true"]:not(.paused) .summary-card:enabled:hover .summary-arrow {
+      translate: 3px 0;
+    }
+  }
+
+  body[data-motion="true"]:not(.paused) .design-choice.active:focus .choice-check .icon {
+    animation: choice-confirm 180ms cubic-bezier(.18, .72, .22, 1);
+  }
+
+  body[data-motion="true"]:not(.paused) .switch::before {
+    transform-origin: left center;
+    transition: scale 100ms ease-out, left 150ms ease-out, background-color 130ms;
+  }
+  body[data-motion="true"]:not(.paused) .switch:checked::before {
+    transform-origin: right center;
+  }
+  body[data-motion="true"]:not(.paused) .switch:enabled:active::before {
+    scale: 1.19 .90;
+  }
+}
+
+/* The primary glass control catches a single reflection when pointed at. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body[data-design="glass"][data-motion="true"]:not(.paused) .primary-button:enabled:is(:hover, :focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(112deg, transparent 33%, rgb(255 255 255 / 16%) 49%, transparent 65%);
+    opacity: 0;
+    animation: glass-button-glint 420ms ease-out;
+  }
+}
+
+@keyframes choice-confirm {
+  from { scale: .72; opacity: .45; }
+  to { scale: 1; opacity: 1; }
+}
+
+@keyframes glass-button-glint {
+  0% { transform: translateX(-85%); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateX(85%); opacity: 0; }
+}
+
+body:is([data-motion="false"], .paused) :is(button, .switch),
+body:is([data-motion="false"], .paused) .switch::before {
+  transition: none;
+}
+body:is([data-motion="false"], .paused) :is(.primary-button:active, .secondary-button:active, .summary-card:hover) {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  body :is(.primary-button:active, .secondary-button:active, .summary-card:hover) { transform: none; }
+}
+@media (forced-colors: active) {
+  .color-presets button:focus-visible { outline-color: Highlight; }
+}

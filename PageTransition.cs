@@ -28,7 +28,7 @@ namespace MirrorDesk
         [return: MarshalAs(UnmanagedType.Bool)]
         static extern bool SystemParametersInfo(uint action,uint parameter,out int value,uint flags);
 
-        static bool ReadAnimationsEnabled()
+        internal static bool ReadAnimationsEnabled()
         {
             return SystemParametersInfo(GetClientAreaAnimation,0,out int enabled,0)
                 ? enabled!=0 : SystemInformation.IsMenuAnimationEnabled;

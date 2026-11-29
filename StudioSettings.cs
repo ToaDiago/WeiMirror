@@ -19,6 +19,7 @@ namespace MirrorDesk
         public string Platform { get; set; } = "apple";
         public string Transport { get; set; } = "usb";
         public string Design { get; set; } = "material";
+        public bool DesignManuallySelected { get; set; }
         public string Seed { get; set; } = "#6750A4";
         public string ColorMode { get; set; } = "system";
         public bool Motion { get; set; } = true;
@@ -50,7 +51,7 @@ namespace MirrorDesk
             Language = Language == "en" ? "en" : "zh-CN";
             Platform = Platform == "android" ? "android" : "apple";
             Transport = Transport == "wireless" ? "wireless" : "usb";
-            Design = Design == "glass" ? "glass" : "material";
+            if (!IsKnownDesign(Design)) Design = "material";
             ColorMode = ColorMode == "dark" || ColorMode == "light" ? ColorMode : "system";
             if (!System.Text.RegularExpressions.Regex.IsMatch(Seed ?? "", "^#[0-9a-fA-F]{6}$")) Seed = "#6750A4";
             ReceiverName = MirrorCore.ValidateReceiverName(ReceiverName);
@@ -78,6 +79,11 @@ namespace MirrorDesk
             if (RecordPath.Length > 1024 || (RecordPath.Length > 0 && !Path.IsPathRooted(RecordPath))) RecordPath = "";
         }
 
+        internal static bool IsKnownDesign(string design)
+        {
+            return design == "windows10" || design == "fluent" || design == "glass" || design == "material";
+        }
+
         internal WirelessProfile AirPlayDisplayProfile()
         {
             int fps = Math.Min(Fps, 60);
@@ -97,15 +103,50 @@ namespace MirrorDesk
         internal static string DataRoot { get { return Portable ? Path.Combine(AppRoot, "data") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WeiMirror"); } }
         internal static string SettingsPath { get { return Path.Combine(DataRoot, "studio-settings.json"); } }
         internal static string LogPath { get { return Path.Combine(DataRoot, "logs", "studio.log"); } }
+        static int ReadWindowsBuild()
+        {
+            try {
+                var view = Environment.Is64BitOperatingSystem ? Microsoft.Win32.RegistryView.Registry64 : Microsoft.Win32.RegistryView.Registry32;
+                using (var machine = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, view))
+                using (var version = machine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")) {
+                    int build;
+                    if (int.TryParse(Convert.ToString(version?.GetValue("CurrentBuildNumber")), out build) && build > 0)
+                        return build;
+                }
+            } catch (Exception error) when (error is System.Security.SecurityException || error is UnauthorizedAccessException || error is IOException) {
+                // The application manifest opts into current Windows version reporting.
+            }
+            return Environment.OSVersion.Version.Build;
+        }
+
+        internal static StudioSettings RestoreSettings(string json, Func<int> readWindowsBuild)
+        {
+            var values = Json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(json);
+            if (values == null) throw new ArgumentException("Expected a settings object.");
+            var settings = Json.ConvertToType<StudioSettings>(values);
+            bool hasDesign = values.ContainsKey("Design") && StudioSettings.IsKnownDesign(settings.Design);
+            // Older settings stored the effective design without a separate manual-choice flag.
+            settings.DesignManuallySelected = hasDesign && (!values.ContainsKey("DesignManuallySelected") || settings.DesignManuallySelected);
+            if (!settings.DesignManuallySelected)
+                settings.Design = readWindowsBuild() >= 22000 ? "fluent" : "windows10";
+            settings.Validate();
+            return settings;
+        }
+
         internal static StudioSettings Load()
         {
             try {
-                if (new FileInfo(SettingsPath).Length > 32768) return new StudioSettings();
-                var settings = Json.Deserialize<StudioSettings>(File.ReadAllText(SettingsPath));
-                settings.Validate(); return settings;
+                string json = new FileInfo(SettingsPath).Length <= 32768 ? File.ReadAllText(SettingsPath) : "{}";
+                return RestoreSettings(json, ReadWindowsBuild);
             } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException) {
                 var old = PreferencesStore.ForCurrentUser().Load();
-                return new StudioSettings { PlayAudio=old.PlayAudio, ReceiverName=old.ReceiverName, AlwaysOnTop=old.AlwaysOnTop, Transport=old.Wireless ? "wireless" : "usb", ColorMode=old.DarkMode ? "dark" : "system" };
+                var settings = RestoreSettings("{}", ReadWindowsBuild);
+                settings.PlayAudio = old.PlayAudio;
+                settings.ReceiverName = old.ReceiverName;
+                settings.AlwaysOnTop = old.AlwaysOnTop;
+                settings.Transport = old.Wireless ? "wireless" : "usb";
+                settings.ColorMode = old.DarkMode ? "dark" : "system";
+                return settings;
             }
         }
         internal static void Save(StudioSettings settings)

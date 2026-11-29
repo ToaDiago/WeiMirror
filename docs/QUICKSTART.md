@@ -2,7 +2,7 @@
 
 ## 选择包
 
-大多数 Intel / AMD Windows 电脑使用 x64。32 位 Windows 使用 x86；ARM 电脑使用 arm（ARM64，Windows 11）。[下载页](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.0) 提供安装版和便携版。
+大多数 Intel / AMD Windows 电脑使用 x64。32 位 Windows 使用 x86；ARM 电脑使用 arm（ARM64，Windows 11）。[下载页](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.1) 提供安装版和便携版。
 
 安装版运行 `WeiMirror_setup_*.exe`，选择中文或 English 并阅读用户协议。安装无需管理员权限。便携版完整解压 ZIP，运行 `WeiMirror.exe`，保留同目录的 DLL、scrcpy 和 engine 文件夹。便携数据位于 `data/`。
 
@@ -28,7 +28,7 @@ Apple 编码码率由发送设备决定，相关码率控件会禁用；音频�
 
 ## 外观与配色
 
-外观页可切换 Material 3 / Liquid Glass、浅色 / 深色 / 跟随系统，选择预设或自选主色。图片取色和桌面壁纸取色生成 HCT 色系，同样应用于两种主题。关闭动效会暂停背景动画；系统减少动态效果的设置也会生效。
+外观页可切换 Windows 10、Windows 11、Material 3 和液态玻璃，并独立设置浅色、深色或跟随系统。四种主题都支持预设色、自选主色、图片取色和桌面壁纸取色。关闭动效会暂停背景动画；系统减少动态效果的设置也会生效。
 
 ## 排查声音延迟
 

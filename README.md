@@ -1,20 +1,20 @@
 # 微映 WeiMirror Studio
 
-**2.0.0 正式版** 是 Windows 上面向 Android、iPhone 和 iPad 的本地投屏工作台，提供简体中文与 English，以及 Material 3 / 液态玻璃两种可切换界面。
+**2.0.1 正式版** 是 Windows 上面向 Android、iPhone 和 iPad 的本地投屏工作台，提供简体中文与 English，以及 Windows 10、Windows 11、Material 3 和液态玻璃四种外观。
 
-[English](README.en.md) · [下载 2.0.0](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.0) · [快速开始](docs/QUICKSTART.md) · [问题反馈](https://github.com/TripleNova/WeiMirror/issues)
+[English](README.en.md) · [下载 2.0.1](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.1) · [快速开始](docs/QUICKSTART.md) · [问题反馈](https://github.com/TripleNova/WeiMirror/issues)
 
-![Material 3 投屏工作台](docs/assets/material-light.png)
+![Windows 11 投屏工作台](docs/assets/windows11-light.png)
 
 ## 下载
 
 | Windows 架构 | Inno Setup 安装版 | 解压即用便携版 |
 | --- | --- | --- |
-| x64（大多数 Intel / AMD 电脑） | [WeiMirror_setup_x64.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_x64.exe) | [WeiMirror_portable_x64.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_x64.zip) |
-| x86（32 位） | [WeiMirror_setup_x86.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_x86.exe) | [WeiMirror_portable_x86.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_x86.zip) |
-| ARM64 | [WeiMirror_setup_arm.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_arm.exe) | [WeiMirror_portable_arm.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_arm.zip) |
+| x64（大多数 Intel / AMD 电脑） | [WeiMirror_setup_x64.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_setup_x64.exe) | [WeiMirror_portable_x64.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_portable_x64.zip) |
+| x86（32 位） | [WeiMirror_setup_x86.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_setup_x86.exe) | [WeiMirror_portable_x86.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_portable_x86.zip) |
+| ARM64 | [WeiMirror_setup_arm.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_setup_arm.exe) | [WeiMirror_portable_arm.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.1/WeiMirror_portable_arm.zip) |
 
-[完整构建源码](https://github.com/TripleNova/WeiMirror/archive/refs/tags/v2.0.0.zip) · [SHA-256 校验清单](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.0) · [本版验证记录与限制](docs/VALIDATION-2.0.md)
+[完整构建源码](https://github.com/TripleNova/WeiMirror/archive/refs/tags/v2.0.1.zip) · [SHA-256 校验清单](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.1) · [本版验证记录与限制](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.1)
 
 音视频缓冲策略已经修改并经过队列测试，**尚未测得真实手机到有线耳机的端到端延迟**。请勿将界面里的 20 ms 缓冲理解为总延迟。
 
@@ -28,13 +28,17 @@
 
 实际尺寸、帧率和延迟仍取决于设备、编码器、驱动及网络。缓冲值不是端到端延迟保证。
 
-## 两种外观，共享配色
+## 界面外观
 
-默认 Material 3 使用色调表面、圆角容器和明确导航。液态玻璃使用流体色块背景、背景高斯模糊、边缘折射及高光，文字和图标保持清晰。二者共用 Google 官方 Material Color Utilities 0.4.0 的 HCT 配色，可选择 12 组种子预设、自选色、图片取色或桌面壁纸取色。
+首次启动时，微映按 Windows 版本选择 Windows 10 或 Windows 11 外观。在「外观与配色」手动点选任意主题后，每次启动都会恢复该选择。明暗模式可以独立跟随系统。
+
+Windows 10 使用平直边角和下划线选项卡，Windows 11 使用云母质感底色和小圆角控件。Material 3 使用色调表面，液态玻璃使用磨砂面板和边缘高光。四种外观共用 Google 官方 Material Color Utilities 0.4.0 的 HCT 配色，可选择 12 组种子预设、自选色、图片取色或桌面壁纸取色。
 
 支持浅色、深色、跟随系统、减少动效与高对比度环境；最小化时暂停背景动效。品牌图标的 SVG 源文件及多尺寸 ICO 生成脚本在 `branding/`。
 
 ![液态玻璃深色界面](docs/assets/glass-dark.png)
+
+![Windows 10 投屏工作台](docs/assets/windows10-light.png)
 
 ## 系统与架构
 
@@ -66,7 +70,7 @@ Apple 其他组件来自 iPhoneMirror v1.8.3。可以在「组件」页更改下
 
 | 位置 | 内容 |
 | --- | --- |
-| `ui/` | 内嵌双主题界面、双语字典及官方配色模块 |
+| `ui/` | 内嵌工作台界面、双语字典及官方配色模块 |
 | `StudioForm.cs` / `StudioSettings.cs` | 桌面桥接、会话和偏好 |
 | `AndroidReceiver.cs` / `EngineWorker.cs` | Android 控制及独立 Apple 工作进程 |
 | `native/` | 可构建 Apple Core、音频队列和协议测试 |
