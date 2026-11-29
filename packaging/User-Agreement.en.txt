@@ -27,4 +27,4 @@ The software is provided as described in sections 15, 16 and 17 of the GPL, with
 8. Independent project
 WeiMirror is an independent open-source project and is not officially affiliated with Google, Apple, Microsoft or device manufacturers. Trademarks and third-party code remain the property of their respective owners.
 
-Project and feedback: https://github.com/ToaDiago/WeiMirror
+Project and feedback: https://github.com/TripleNova/WeiMirror

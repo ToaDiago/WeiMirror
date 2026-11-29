@@ -1,9 +1,9 @@
-WeiMirror Studio 2.0 Preview 1 — component sources and licenses
+WeiMirror Studio 2.0.0 — component sources and licenses
 
 WeiMirror desktop UI, controller and modified Apple core: GPL-3.0-only.
 The complete build source is in WeiMirror.Source.zip, also exportable from Tools.
-Project: https://github.com/ToaDiago/WeiMirror
-Earlier WeiMirror releases: https://github.com/ToaDiago/WeiMirror
+Project: https://github.com/TripleNova/WeiMirror
+Earlier WeiMirror releases: https://github.com/TripleNova/WeiMirror/releases
 
 scrcpy 5.0.1: Apache-2.0. Official unmodified Windows packages, with their ADB,
 FFmpeg, SDL and libusb dependencies and upstream license material retained.

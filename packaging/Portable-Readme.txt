@@ -1,4 +1,4 @@
-WeiMirror Studio 2.0 Preview 1 / 微映双主题投屏工作台
+WeiMirror Studio 2.0.0 / 微映双主题投屏工作台
 
 简体中文
 请完整解压 portable ZIP，在解压目录运行 WeiMirror.exe，保留 scrcpy、engine 和 DLL 文件。
@@ -22,4 +22,4 @@ Encoding bit-rate controls apply to Android. Apple devices choose their encoding
 This Preview needs hardware compatibility and end-to-end latency testing. Source and component origins are in the source archive and licenses directory.
 See User-Agreement.en.txt and LICENSE.txt for terms and licensing.
 
-https://github.com/ToaDiago/WeiMirror
+https://github.com/TripleNova/WeiMirror

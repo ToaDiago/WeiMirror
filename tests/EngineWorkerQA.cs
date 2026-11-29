@@ -29,7 +29,7 @@ static class EngineWorkerQA
         var app=Assembly.LoadFrom(Path.GetFullPath(args[0]));
         var pack=app.GetType("MirrorDesk.RuntimePack",true);
         string root=Path.Combine(Environment.CurrentDirectory,"work","bridge-qa-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
-        pack.GetField("DataDir",Flags).SetValue(null,Path.Combine(root,"data"));
+        Environment.SetEnvironmentVariable("WEIMIRROR_DATA_ROOT",Path.Combine(root,"data"));
         string engine=Path.Combine(root,"upstream");
         var files=(HashSet<string>)pack.GetField("Files",Flags).GetValue(null);
         foreach(var name in files){string path=Path.Combine(engine,name);Directory.CreateDirectory(Path.GetDirectoryName(path));File.WriteAllText(path,"test fixture "+name);}

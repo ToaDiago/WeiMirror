@@ -39,11 +39,15 @@ static class StudioNativeQA
                     Check((bool)type.GetField("ready",Flags).GetValue(form),"native WebView2 shell loads its embedded offline UI");
                     Check((await Script(core,"location.origin"))=="\"https://weimirror.local\"","native bridge is restricted to the app's local origin");
                     Check((await Script(core,"document.querySelectorAll('.page').length"))=="5","five functional navigation destinations are present");
+                    Check((await Script(core,"document.querySelector('#version-number').textContent"))=="\"2.0.0\"","embedded workbench reports the release assembly version");
+                    Check((await Script(core,"document.querySelector('#version [data-i18n=releaseEdition]').textContent"))=="\"正式版\"","Chinese edition reads 正式版");
+                    Check((await Script(core,"!document.querySelector('#portable-version').classList.contains('hidden')"))=="true","portable edition retains its own indicator");
                     await Capture(core,Path.Combine(output,"native-material.png"));
                     await Script(core,"window.WeiMirrorUI.navigate('appearance'); document.querySelector('[data-design=glass]').click(); document.querySelector('#language').click();");
                     await Task.Delay(1200);
                     Check((await Script(core,"document.body.dataset.design"))=="\"glass\"","glass style switches in the actual desktop renderer");
                     Check((await Script(core,"document.documentElement.lang"))=="\"en\"","English switches without restarting the application");
+                    Check((await Script(core,"document.querySelector('#version [data-i18n=releaseEdition]').textContent"))=="\"Release\"","English edition reads Release");
                     Check((await Script(core,"document.querySelector('#footer-status').textContent"))=="\"Connect a device to get started.\"","existing native status switches to English with the interface");
                     await Capture(core,Path.Combine(output,"native-glass-settings.png"));
                     string settings=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"data","studio-settings.json");

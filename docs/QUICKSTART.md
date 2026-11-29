@@ -2,7 +2,7 @@
 
 ## 选择包
 
-大多数 Intel / AMD Windows 电脑使用 x64。32 位 Windows 使用 x86；ARM 电脑使用 arm（ARM64，Windows 11）。[下载页](https://github.com/ToaDiago/WeiMirror/releases/tag/v2.0.0-preview.1) 提供安装版和便携版。
+大多数 Intel / AMD Windows 电脑使用 x64。32 位 Windows 使用 x86；ARM 电脑使用 arm（ARM64，Windows 11）。[下载页](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.0) 提供安装版和便携版。
 
 安装版运行 `WeiMirror_setup_*.exe`，选择中文或 English 并阅读用户协议。安装无需管理员权限。便携版完整解压 ZIP，运行 `WeiMirror.exe`，保留同目录的 DLL、scrcpy 和 engine 文件夹。便携数据位于 `data/`。
 
@@ -36,4 +36,4 @@ Apple 编码码率由发送设备决定，相关码率控件会禁用；音频�
 
 在工具页导出诊断日志，记录手机型号、连接方式、音频输出、设置，以及声音相对手机操作或电脑画面的延迟。日志中的 `playback_queue_ms`、`endpoint_padding_ms` 和驱动延迟只描述接收端，可用于区分软件排队与发送设备或系统输出的延迟。
 
-本版没有真实手机端到端延迟测量结果。请参阅 [验证记录](VALIDATION-2.0.md) 和 [问题反馈](https://github.com/ToaDiago/WeiMirror/issues)。
+本版没有真实手机端到端延迟测量结果。请参阅 [验证记录](VALIDATION-2.0.md) 和 [问题反馈](https://github.com/TripleNova/WeiMirror/issues)。

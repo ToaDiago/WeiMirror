@@ -1,8 +1,8 @@
 # 微映 WeiMirror Studio
 
-**2.0 Preview 1** 是 Windows 上面向 Android、iPhone 和 iPad 的本地投屏工作台，提供简体中文与 English，以及 Material 3 / 液态玻璃两种可切换界面。
+**2.0.0 正式版** 是 Windows 上面向 Android、iPhone 和 iPad 的本地投屏工作台，提供简体中文与 English，以及 Material 3 / 液态玻璃两种可切换界面。
 
-[English](README.en.md) · [下载 2.0 Preview 1](https://github.com/ToaDiago/WeiMirror/releases/tag/v2.0.0-preview.1) · [快速开始](docs/QUICKSTART.md) · [问题反馈](https://github.com/ToaDiago/WeiMirror/issues)
+[English](README.en.md) · [下载 2.0.0](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.0) · [快速开始](docs/QUICKSTART.md) · [问题反馈](https://github.com/TripleNova/WeiMirror/issues)
 
 ![Material 3 投屏工作台](docs/assets/material-light.png)
 
@@ -10,13 +10,13 @@
 
 | Windows 架构 | Inno Setup 安装版 | 解压即用便携版 |
 | --- | --- | --- |
-| x64（大多数 Intel / AMD 电脑） | [WeiMirror_setup_x64.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_x64.exe) | [WeiMirror_portable_x64.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_x64.zip) |
-| x86（32 位） | [WeiMirror_setup_x86.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_x86.exe) | [WeiMirror_portable_x86.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_x86.zip) |
-| ARM64 | [WeiMirror_setup_arm.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_arm.exe) | [WeiMirror_portable_arm.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_arm.zip) |
+| x64（大多数 Intel / AMD 电脑） | [WeiMirror_setup_x64.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_x64.exe) | [WeiMirror_portable_x64.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_x64.zip) |
+| x86（32 位） | [WeiMirror_setup_x86.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_x86.exe) | [WeiMirror_portable_x86.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_x86.zip) |
+| ARM64 | [WeiMirror_setup_arm.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_arm.exe) | [WeiMirror_portable_arm.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_arm.zip) |
 
-[完整构建源码](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror.Source.zip) · [SHA-256 校验清单](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/SHA256SUMS.txt) · [本版验证记录与限制](docs/VALIDATION-2.0.md)
+[完整构建源码](https://github.com/TripleNova/WeiMirror/archive/refs/tags/v2.0.0.zip) · [SHA-256 校验清单](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.0) · [本版验证记录与限制](docs/VALIDATION-2.0.md)
 
-这是预发布版本。音视频缓冲策略已经修改并经过队列测试，**尚未测得真实手机到有线耳机的端到端延迟**。请勿将界面里的 20 ms 缓冲理解为总延迟。
+音视频缓冲策略已经修改并经过队列测试，**尚未测得真实手机到有线耳机的端到端延迟**。请勿将界面里的 20 ms 缓冲理解为总延迟。
 
 ## 工作台
 
@@ -76,7 +76,7 @@ Apple 其他组件来自 iPhoneMirror v1.8.3。可以在「组件」页更改下
 | `docs/` | 快速开始、本版验证记录和界面截图 |
 | `.github/ISSUE_TEMPLATE/` | 问题和功能建议模板 |
 
-构建缓存和二进制成品不进入源码目录；安装包保存在 GitHub Releases。开发说明见 [BUILD.md](BUILD.md)，修改记录见 [CHANGELOG.md](CHANGELOG.md)，贡献说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。早期 WeiMirror 的提交历史保留，原发布位于 [ToaDiago/WeiMirror](https://github.com/ToaDiago/WeiMirror/releases)。
+构建缓存和二进制成品不进入源码目录；安装包保存在 GitHub Releases。开发说明见 [BUILD.md](BUILD.md)，修改记录见 [CHANGELOG.md](CHANGELOG.md)，贡献说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。早期 WeiMirror 的提交历史保留，原发布位于 [TripleNova/WeiMirror](https://github.com/TripleNova/WeiMirror/releases)。
 
 ## 来源与许可
 

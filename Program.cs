@@ -10,6 +10,7 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Android、iPhone 与 iPad 的双主题投屏工作台")]
 [assembly: AssemblyVersion("2.0.0.0")]
 [assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyInformationalVersion("2.0.0")]
 
 namespace MirrorDesk
 {

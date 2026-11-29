@@ -1,4 +1,6 @@
-# 2.0 Preview 1 验证记录 / Validation
+# WeiMirror 2.0 验证记录 / Validation
+
+本页保留 2.0 预发布基线的验证记录。正式版复测结果见对应 GitHub Release。
 
 记录日期：2026-11-29（Asia/Shanghai）。环境：Windows x64、.NET Framework 桌面运行时、实际 WebView2 Runtime、Chrome/Playwright、MSVC 19.44。成品为 `v2.0.0-preview.1`；本表区分自动检查和硬件实测。
 

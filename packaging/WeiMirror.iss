@@ -12,10 +12,12 @@
 AppId={{84AF564B-F272-46B9-9F6A-D71BCD74705E}
 AppName=WeiMirror
 AppVersion={#Version}
-AppVerName=WeiMirror 2.0 Preview 1
+AppVerName=WeiMirror {#Version}
+VersionInfoVersion={#Version}
+VersionInfoProductVersion={#Version}
 AppPublisher=WeiMirror Project
-AppPublisherURL=https://github.com/ToaDiago/WeiMirror
-AppSupportURL=https://github.com/ToaDiago/WeiMirror/issues
+AppPublisherURL=https://github.com/TripleNova/WeiMirror
+AppSupportURL=https://github.com/TripleNova/WeiMirror/issues
 DefaultDirName={localappdata}\Programs\WeiMirror
 DefaultGroupName=WeiMirror
 PrivilegesRequired=lowest

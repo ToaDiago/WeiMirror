@@ -27,4 +27,4 @@ Android 连接需要您在设备上开启相应调试功能并授权；Apple USB
 8. 独立项目
 微映是独立开源项目，与 Google、Apple、Microsoft 或相关设备厂商不存在官方隶属关系。有关商标和第三方代码的权利归其权利人所有。
 
-项目与反馈：https://github.com/ToaDiago/WeiMirror
+项目与反馈：https://github.com/TripleNova/WeiMirror

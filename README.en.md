@@ -1,8 +1,8 @@
 # WeiMirror Studio
 
-**2.0 Preview 1** is a local Windows mirroring workspace for Android, iPhone and iPad, with Simplified Chinese / English and switchable Material 3 / Liquid Glass themes.
+**2.0.0** is a local Windows mirroring workspace for Android, iPhone and iPad, with Simplified Chinese / English and switchable Material 3 / Liquid Glass themes.
 
-[简体中文](README.md) · [Download Preview 1](https://github.com/ToaDiago/WeiMirror/releases/tag/v2.0.0-preview.1) · [Build instructions](BUILD.md) · [Report an issue](https://github.com/ToaDiago/WeiMirror/issues)
+[简体中文](README.md) · [Download 2.0.0](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.0) · [Build instructions](BUILD.md) · [Report an issue](https://github.com/TripleNova/WeiMirror/issues)
 
 ![Material 3 workspace](docs/assets/material-light.png)
 
@@ -10,13 +10,13 @@
 
 | Windows architecture | Installer | Portable |
 | --- | --- | --- |
-| x64 — most Intel / AMD computers | [WeiMirror_setup_x64.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_x64.exe) | [WeiMirror_portable_x64.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_x64.zip) |
-| x86 — 32-bit | [WeiMirror_setup_x86.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_x86.exe) | [WeiMirror_portable_x86.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_x86.zip) |
-| ARM64 | [WeiMirror_setup_arm.exe](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_setup_arm.exe) | [WeiMirror_portable_arm.zip](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror_portable_arm.zip) |
+| x64 — most Intel / AMD computers | [WeiMirror_setup_x64.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_x64.exe) | [WeiMirror_portable_x64.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_x64.zip) |
+| x86 — 32-bit | [WeiMirror_setup_x86.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_x86.exe) | [WeiMirror_portable_x86.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_x86.zip) |
+| ARM64 | [WeiMirror_setup_arm.exe](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_setup_arm.exe) | [WeiMirror_portable_arm.zip](https://github.com/TripleNova/WeiMirror/releases/download/v2.0.0/WeiMirror_portable_arm.zip) |
 
-[Complete build source](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/WeiMirror.Source.zip) · [SHA-256 checksums](https://github.com/ToaDiago/WeiMirror/releases/download/v2.0.0-preview.1/SHA256SUMS.txt) · [Validation and limitations](docs/VALIDATION-2.0.md)
+[Complete build source](https://github.com/TripleNova/WeiMirror/archive/refs/tags/v2.0.0.zip) · [SHA-256 checksums](https://github.com/TripleNova/WeiMirror/releases/tag/v2.0.0) · [Validation and limitations](docs/VALIDATION-2.0.md)
 
-This is a preview release. Receiver audio queue changes have automated coverage, but **phone-to-headphone latency has not been measured on physical devices**. The default 20 ms buffer is a receiver target, not an end-to-end latency claim.
+Receiver audio queue changes have automated coverage, but **phone-to-headphone latency has not been measured on physical devices**. The default 20 ms buffer is a receiver target, not an end-to-end latency claim.
 
 ## A workspace for both platforms
 

@@ -4,7 +4,7 @@ WeiMirror 提供 Windows 桌面界面、会话控制和预览，并通过公开�
 
 引擎来源
 
-微映 2.0 Preview 1 增加了 Material 3 / 液态玻璃双主题、官方 Material Color Utilities 0.4.0（Apache-2.0）、Microsoft.Web.WebView2 SDK 1.0.4370.26，以及官方 scrcpy 5.0.1 的 x86、x64、ARM64 组件。各组件保留自身许可，来源与再分发说明见 packaging/Third-Party-Sources.txt 和安装包内 licenses/、scrcpy/ 目录。玻璃折射纹理、界面和新图标由 WeiMirror 项目实现；设计参考链接在第三方来源说明中列出。
+微映 2.0.0 增加了 Material 3 / 液态玻璃双主题、官方 Material Color Utilities 0.4.0（Apache-2.0）、Microsoft.Web.WebView2 SDK 1.0.4370.26，以及官方 scrcpy 5.0.1 的 x86、x64、ARM64 组件。各组件保留自身许可，来源与再分发说明见 packaging/Third-Party-Sources.txt 和安装包内 licenses/、scrcpy/ 目录。玻璃折射纹理、界面和新图标由 WeiMirror 项目实现；设计参考链接在第三方来源说明中列出。
 
 2.0 的 Apple Core 文件版本为 1.8.3.2，接口仍为 ABI 18。新增可配置音频缓冲、播放队列/驱动延迟日志和无线已解码视频的最新帧展示。Apple 使用独立 x64 工作进程，ARM64 的主界面和 scrcpy 为原生 ARM64；Apple 工作进程在 ARM64 上依靠系统仿真，USB 驱动兼容性需实机确认。
 

@@ -1,7 +1,8 @@
 # 修改记录 / Changelog
 
-## 未发布
+## 2.0.0 — 2026-11-29
 
+- 软件、安装向导与便携包统一标记为 2.0.0 正式版。提供 x64、x86 和 ARM64 的安装包及便携包。
 - 组件页可以更改和打开 Apple 组件的下载目录。
 - Apple 组件支持自动选择下载来源，也可手动选择 GitHub 或 GitCode。GitCode 的 7z 文件由随软件提供的 7-Zip 工具解压。
 
@@ -26,4 +27,4 @@
 
 ## 1.5.0
 
-2.0 重构前的稳定版。历史文件和发布包可在 [GitHub Releases](https://github.com/ToaDiago/WeiMirror/releases) 中查看。
+2.0 重构前的稳定版。历史文件和发布包可在 [GitHub Releases](https://github.com/TripleNova/WeiMirror/releases) 中查看。

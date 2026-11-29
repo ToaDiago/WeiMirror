@@ -93,7 +93,7 @@ namespace MirrorDesk
                 if(e.WebMessageAsJson.Length>32768) throw new InvalidDataException("Message too large.");
                 var data=StudioFiles.Json.Deserialize<Dictionary<string,object>>(e.WebMessageAsJson);
                 action=Convert.ToString(data["action"]);
-                if(action=="ready") { ready=true; Send("init",new { settings,appleDownloadDirectory=AppleDownloadDirectory,version="2.0.0-preview.1",portable=StudioFiles.Portable,androidAvailable=android.Available,appleAvailable=Environment.Is64BitOperatingSystem,componentsReady=engineRoot!=null }); Push(); poll.Start(); return; }
+                if(action=="ready") { ready=true; Send("init",new { settings,appleDownloadDirectory=AppleDownloadDirectory,version=typeof(StudioForm).Assembly.GetName().Version.ToString(3),portable=StudioFiles.Portable,androidAvailable=android.Available,appleAvailable=Environment.Is64BitOperatingSystem,componentsReady=engineRoot!=null }); Push(); poll.Start(); return; }
                 if(action=="save") {
                     var next=ReadStudioSettings(data["settings"]);
                     if(busy) { Send("error",T("当前操作完成后再更改设置。","Wait for the current operation before changing settings.")); return; }
@@ -172,7 +172,7 @@ namespace MirrorDesk
                     case "exportLogs": ExportLogs(); break;
                     case "license": OpenLocal("LICENSE.txt"); break;
                     case "agreement": OpenLocal(settings.Language=="en" ? "User-Agreement.en.txt" : "User-Agreement.zh-CN.txt"); break;
-                    case "github": Process.Start(new ProcessStartInfo("https://github.com/ToaDiago/WeiMirror") { UseShellExecute=true })?.Dispose(); break;
+                    case "github": Process.Start(new ProcessStartInfo("https://github.com/TripleNova/WeiMirror") { UseShellExecute=true })?.Dispose(); break;
                     case "componentsFolder": if(engineRoot!=null) Process.Start(new ProcessStartInfo(engineRoot) { UseShellExecute=true })?.Dispose(); break;
                     default: throw new ArgumentException("Unknown action.");
                     }

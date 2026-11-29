@@ -62,7 +62,7 @@ function Emit([string]$Target,[string]$Entry,[Microsoft.CodeAnalysis.Platform]$P
         }
     }
     $processor=switch($Platform.ToString()){'X86'{'x86'}'Arm64'{'arm64'}default{'amd64'}}
-    $xml=[IO.File]::ReadAllText((Join-Path $root 'manifest.xml')).Replace('processorArchitecture="amd64"',('processorArchitecture="'+$processor+'"')).Replace('version="1.5.1.0"','version="2.0.0.0"')
+    $xml=[IO.File]::ReadAllText((Join-Path $root 'manifest.xml')).Replace('processorArchitecture="amd64"',('processorArchitecture="'+$processor+'"'))
     $manifest=[IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($xml));$icon=[IO.File]::OpenRead((Join-Path $root 'WeiMirror.ico'))
     $win=$comp.CreateDefaultWin32Resources($true,$false,$manifest,$icon)
     $output=[IO.File]::Create($Target)

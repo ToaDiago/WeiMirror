@@ -26,7 +26,7 @@ try{
   assert.deepEqual(missing,[],'all visible UI strings have an English translation');checks++;
   const base=await page.evaluate(()=>window.WeiMirrorUI.settings);
   for(const design of ['material','glass'])for(const language of ['zh-CN','en'])for(const dark of ['light','dark']){
-    await page.evaluate(({base,design,language,dark})=>window.WeiMirrorUI.receive({kind:'init',data:{settings:{...base,Language:language,ColorMode:dark,Design:design,Motion:false},version:'2.0.0-preview.1',androidAvailable:true,appleAvailable:true,componentsReady:false}}),{base,design,language,dark});
+    await page.evaluate(({base,design,language,dark})=>window.WeiMirrorUI.receive({kind:'init',data:{settings:{...base,Language:language,ColorMode:dark,Design:design,Motion:false},version:'2.0.0',androidAvailable:true,appleAvailable:true,componentsReady:false}}),{base,design,language,dark});
     for(const route of ['home','media','appearance','components','tools']){
       await page.evaluate(route=>window.WeiMirrorUI.navigate(route),route);
       await page.waitForTimeout(50);
@@ -38,7 +38,7 @@ try{
       }
     }
   }
-  await page.evaluate(({base})=>window.WeiMirrorUI.receive({kind:'init',data:{settings:{...base,Language:'en',Design:'material',ColorMode:'light'},version:'2.0.0-preview.1',androidAvailable:true,appleAvailable:true,componentsReady:false}}),{base});
+  await page.evaluate(({base})=>window.WeiMirrorUI.receive({kind:'init',data:{settings:{...base,Language:'en',Design:'material',ColorMode:'light'},version:'2.0.0',androidAvailable:true,appleAvailable:true,componentsReady:false}}),{base});
   await page.evaluate(()=>window.WeiMirrorUI.navigate('home'));
   await page.locator('[data-platform=android]').click();
   await page.locator('[data-transport=wireless]').click();
@@ -73,7 +73,7 @@ try{
     await page.setViewportSize({width,height:900});
     assert.ok(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),`component download controls fit ${width}px`);checks++;
   }
-  await page.evaluate(({base})=>window.WeiMirrorUI.receive({kind:'init',data:{settings:{...base,Platform:'apple'},version:'2.0.0-preview.1',androidAvailable:true,appleAvailable:false,componentsReady:false}}),{base});
+  await page.evaluate(({base})=>window.WeiMirrorUI.receive({kind:'init',data:{settings:{...base,Platform:'apple'},version:'2.0.0',androidAvailable:true,appleAvailable:false,componentsReady:false}}),{base});
   assert.equal(await page.evaluate(()=>window.WeiMirrorUI.settings.Platform),'android');
   assert.ok(await page.locator('[data-platform=apple]').isDisabled());checks+=2;
   for(const width of [560,760,980,1440,1920]){

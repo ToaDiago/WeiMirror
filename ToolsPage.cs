@@ -76,7 +76,7 @@ namespace MirrorDesk
             author.LinkClicked+=delegate {
                 try {
                     using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                        "https://github.com/ToaDiago/WeiMirror") { UseShellExecute=true })) {}
+                        "https://github.com/TripleNova/WeiMirror") { UseShellExecute=true })) {}
                 } catch (Exception ex) {
                     MessageBox.Show(this,ex.Message,"无法打开 GitHub 主页",MessageBoxButtons.OK,MessageBoxIcon.Warning);
                 }
