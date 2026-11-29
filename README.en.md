@@ -36,13 +36,15 @@ Light, dark and system color modes are supported. Background animation pauses wh
 
 ## Requirements
 
-| Package | Application and Android components | Apple components | Runtime |
+| Package | Application / scrcpy | Apple components | Runtime |
 | --- | --- | --- | --- |
 | x64 | Native x64 | Separate x64 worker | Windows 10/11, .NET Framework 4.8 |
 | x86 | Native x86 | Available only on 64-bit Windows | Windows 10/11, .NET Framework 4.8 |
 | arm | Native ARM64 | x64 worker on Windows 11; USB drivers require testing | Windows 11 ARM64, .NET Framework 4.8.1 |
 
 Microsoft Edge WebView2 Runtime is required. Installers contain Microsoft's signed Evergreen bootstrapper and use it if the runtime is missing; portable archives contain the same bootstrapper. Initial runtime installation requires network access.
+
+The application, WebView2 loader and scrcpy match the selected architecture. The official packages use x86 ADB on all three architectures, relying on Windows compatibility support on x64 and ARM64.
 
 Android audio forwarding requires Android 11 or later and device-side debugging authorization. Apple components are prepared from a pinned, hash-verified iPhoneMirror v1.8.3 package, about 323 MiB on first download; an existing directory or official ZIP can also be selected. Apple mode is unavailable on pure 32-bit Windows.
 

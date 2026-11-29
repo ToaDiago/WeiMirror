@@ -38,13 +38,15 @@
 
 ## 系统与架构
 
-| 包 | 桌面应用 / 安卓组件 | Apple 组件 | 运行时 |
+| 包 | 桌面应用 / scrcpy | Apple 组件 | 运行时 |
 | --- | --- | --- | --- |
 | x64 | x64 | 独立 x64 工作进程 | Windows 10/11、.NET Framework 4.8 |
 | x86 | x86 | 仅在 64 位 Windows 上可用 | Windows 10/11、.NET Framework 4.8 |
 | arm | 原生 ARM64 | Windows 11 的 x64 工作进程；USB 驱动须实测 | Windows 11 ARM64、.NET Framework 4.8.1 |
 
 界面需要 Microsoft Edge WebView2 Runtime。安装包会在缺少时使用微软签名的引导程序准备运行时；便携包提供同一引导程序。首次安装运行时需要网络。scrcpy 的三种架构包分别来自官方发布，非改名模拟架构。
+
+应用、WebView2 loader 和 scrcpy 分别匹配所选架构；官方包中的 ADB 均为 x86，在 x64 / ARM64 上使用系统兼容能力。
 
 Apple 其他组件仍由原始、固定 SHA-256 的 iPhoneMirror v1.8.3 包准备，首次下载约 323 MiB，也可以导入 ZIP 或选择现有目录。纯 32 位 Windows 的 Apple 模式不可用。Android 音频转发要求 Android 11+，USB 调试必须在设备端授权。
 

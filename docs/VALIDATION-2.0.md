@@ -26,7 +26,7 @@
 
 Apple 发送设备决定音视频编码码率，软件禁用这些控件并说明原因。Android 的码率通过官方 scrcpy 参数生效。默认 20 ms 音频缓冲、10 ms Android 输出缓冲和 0 ms 额外视频缓冲均为接收端配置，**不构成总延迟承诺**。
 
-Inno 当前提供 x86/x64 安装引导程序；ARM 安装包采用能在 Windows ARM64 运行的 x86 引导程序，内部应用、WebView2 loader 与 Android 组件均为 ARM64。Apple worker 固定 x64，纯 32 位 Windows 禁用 Apple 模式。
+Inno 当前提供 x86/x64 安装引导程序；ARM 安装包采用能在 Windows ARM64 运行的 x86 引导程序，内部应用、WebView2 loader 与 scrcpy 均为 ARM64。三种官方包中的 ADB 都是 x86；Apple worker 固定 x64，纯 32 位 Windows 禁用 Apple 模式。
 
 ## English
 

@@ -38,6 +38,8 @@
 
 Inno x64 包使用 x64 安装引导程序；x86 包使用 x86 引导程序。Inno 当前只提供 x86/x64 引导程序，因此 ARM 包使用可在 Windows ARM64 上运行的 x86 安装引导程序，内部应用、WebView2 loader 与 scrcpy 均为原生 ARM64。ARM 包要求 Windows 11 和 .NET Framework 4.8.1。Apple 工作进程仍为 x64，依靠 Windows 11 的仿真能力；这不能保证 ARM64 上的 USB 驱动兼容。
 
+三种官方 scrcpy 包中的 ADB 都是 x86；未将 ADB 宣称为原生 ARM64。最终包校验分别检查主程序、loader、scrcpy、ADB 与 Apple worker 的 PE 架构。
+
 安装向导提供英文、简体中文和对应用户协议。安装选择的语言用于首次启动，已有用户偏好优先。安装版使用用户目录，无需管理员权限；USB 驱动准备仍按组件自身要求处理。便携版以 `portable.flag` 启用当前目录的 `data/` 存储；ADB 授权仍由 Android/ADB 管理。
 
 ## UI / UX 结构
