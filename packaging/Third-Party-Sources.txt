@@ -26,6 +26,10 @@ https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26
 The signed Evergreen bootstrapper is included for missing-runtime installations.
 WebView2 license and notice are in this licenses directory.
 
+7-Zip 26.06 reduced console executable (7zr.exe, x86): public domain.
+https://github.com/ip7z/7zip/releases/tag/26.06
+The unmodified executable is bundled to extract the GitCode 7z archive.
+
 iPhoneMirror v1.8.3 Core, ABI 18: GPL-3.0-only; modified for WeiMirror.
 https://github.com/RayrenSX/iPhoneMirror/tree/v1.8.3
 Core build sources and modifications are in native/ in the source archive.

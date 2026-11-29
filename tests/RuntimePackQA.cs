@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -29,8 +30,17 @@ internal class RuntimeTests {
     static void Run() {
         string home=Path.Combine(Environment.CurrentDirectory, "work", "runtime-fixture-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(home);
+        string previousDataRoot=Environment.GetEnvironmentVariable("WEIMIRROR_DATA_ROOT");
         try {
-            Pack.GetField("DataDir",Flags).SetValue(null,Path.Combine(home,"Data"));
+            Environment.SetEnvironmentVariable("WEIMIRROR_DATA_ROOT",Path.Combine(home,"Data"));
+            Check(RuntimePack.GetDownloadDirectory("")==Path.Combine(home,"Data","packs"),"existing installs retain their default folder");
+            string custom=Path.Combine(home,"自定义下载","Apple components");
+            Check(RuntimePack.GetDownloadDirectory(custom)==custom,"download folder accepts spaces and Unicode");
+            Check(RuntimePack.NormalizeDownloadDirectory(@"C:relative")=="" && RuntimePack.NormalizeDownloadDirectory(@"\relative")=="","relative Windows paths rejected");
+            Check(RuntimePack.OrderSources("auto", 15, 50, 90, 20).SequenceEqual(new[]{"github","gitcode"}),"automatic mode uses ping when both downloads respond");
+            Check(RuntimePack.OrderSources("auto", 15, null, null, 40).SequenceEqual(new[]{"gitcode","github"}),"a ping response does not override an unavailable download");
+            Check(RuntimePack.OrderSources("auto", null, null, 80, 40).SequenceEqual(new[]{"gitcode","github"}),"HTTPS latency is used when ping is blocked");
+            Check(RuntimePack.OrderSources("gitcode", 15, 50, 90, null).SequenceEqual(new[]{"gitcode"}),"manual selection uses only the chosen source");
             string stage = Path.Combine(home,"engine");
             Directory.CreateDirectory(stage);
             var required=(HashSet<string>)Pack.GetField("Files",Flags).GetValue(null);
@@ -59,6 +69,8 @@ internal class RuntimeTests {
             foreach(var name in hashes.Keys.ToArray()) using(var h=SHA256.Create()) using(var f=File.OpenRead(Path.Combine(stage,"Wireless",name)))
                 hashes[name]=BitConverter.ToString(h.ComputeHash(f)).Replace("-","").ToLowerInvariant();
             Check(RuntimePack.UseDirectory(stage)==stage && RuntimePack.Find()==stage,"select and rediscover nested external package");
+            string sevenZip=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"7zip","7zr.exe");
+            if(File.Exists(sevenZip)) TestMirror(sevenZip,home,stage,custom);
             string damaged = Path.Combine(home, "older-cached-engine");
             Directory.CreateDirectory(damaged);
             foreach (string rel in required.Concat(new[] { "CHANGELOG.md" })) {
@@ -97,6 +109,50 @@ internal class RuntimeTests {
                     catch(TargetInvocationException e) { Check(e.InnerException is InvalidDataException,"traversal rejected"); }
                 }
             }
-        } finally { Directory.Delete(home,true); }
+        } finally {
+            Environment.SetEnvironmentVariable("WEIMIRROR_DATA_ROOT",previousDataRoot);
+            Directory.Delete(home,true);
+        }
+    }
+
+    static void TestMirror(string sevenZip, string home, string stage, string custom)
+    {
+        string archive=Path.Combine(home,"mirror fixture.7z");
+        string root=Path.Combine(home,"iPhoneMirror-v1.8.3-win-x64");
+        Directory.Move(stage,root);
+        try
+        {
+            using(var process=Process.Start(new ProcessStartInfo(sevenZip,
+                "a -t7z -bso0 -bsp0 \"" + archive + "\" iPhoneMirror-v1.8.3-win-x64") {
+                    WorkingDirectory=home, UseShellExecute=false, CreateNoWindow=true }))
+            {
+                process.WaitForExit();
+                Check(process.ExitCode==0,"7-Zip creates a genuine wrapped 7z fixture");
+            }
+        }
+        finally { Directory.Move(root,stage); }
+        var expected=Directory.EnumerateFiles(stage,"*",SearchOption.AllDirectories).ToDictionary(
+            file=>file.Substring(stage.Length+1).Replace('\\','/'),
+            file=> { using(var hash=SHA256.Create()) using(var source=File.OpenRead(file))
+                return BitConverter.ToString(hash.ComputeHash(source)).Replace("-","").ToLowerInvariant(); });
+        var wrong=new Dictionary<string,string>(expected) { ["iPhoneMirror.Core.dll"]=new String('0',64) };
+        var unpack=Pack.GetMethod("UnpackMirror",Flags);
+        Directory.CreateDirectory(custom);
+        try {
+            unpack.Invoke(null,new object[]{archive,Path.Combine(custom,"reject"),wrong,null,CancellationToken.None});
+            throw new Exception("unverified 7z accepted");
+        } catch(TargetInvocationException e) { Check(e.InnerException is InvalidDataException,"7z component hash mismatch rejected"); }
+        unpack.Invoke(null,new object[]{archive,custom,expected,null,CancellationToken.None});
+        Check(File.Exists(Path.Combine(custom,"iPhoneMirror.Core.dll")) &&
+            File.Exists(Path.Combine(custom,@"Wireless\licenses\SOURCE.md")) &&
+            !Directory.Exists(custom+"-7z"), "7z unpacks verified components under a Unicode custom folder and cleans staging");
+        string old=RuntimePack.Find();
+        try {
+            RuntimePack.PreparePackageAsync(Guid.NewGuid(),archive,custom,"github",null,CancellationToken.None).GetAwaiter().GetResult();
+            throw new Exception("invalid import accepted");
+        } catch(InvalidDataException) {
+            Check(RuntimePack.Find()==old && !Directory.GetDirectories(RuntimePack.ComponentDownloadDirectory,".unpack-*").Any(),
+                "failed import preserves the active runtime and cleans staging");
+        }
     }
 }

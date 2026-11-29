@@ -68,7 +68,25 @@
 </section>
 <section class="page" id="page-components">
   <div class="page-heading"><div><p class="eyebrow">READY FOR BOTH WORLDS</p><h1 data-i18n="components">组件</h1><p class="subtitle" data-i18n="componentsSubtitle">Android 与 Apple，各就各位。</p></div></div>
-  <div class="settings-columns"><article class="panel settings-card component-card"><span class="large-symbol" data-icon="android"></span><h2>Android · scrcpy</h2><p data-i18n="scrcpyNote">官方 scrcpy 5.0.1 随软件提供，包含 ADB、音视频转发、键鼠控制、录制及无线调试支持。</p><div class="component-state" id="scrcpy-status"></div><p class="field-note" data-i18n="androidSetup">USB：打开开发者选项和 USB 调试，连接数据线并在手机上允许调试。音频转发需要 Android 11+。</p></article><article class="panel settings-card component-card"><span class="large-symbol" data-icon="apple"></span><h2>Apple · USB / AirPlay</h2><p data-i18n="appleComponentNote">使用 iPhoneMirror v1.8.3 组件，搭配微映的音频延迟修正引擎。</p><div class="component-state" id="apple-status"></div><div class="component-buttons"><button class="primary-button" data-action="prepareApple"><span data-icon="download"></span><span data-i18n="downloadComponents">下载并准备</span></button><button class="secondary-button" data-action="importApple" data-i18n="importZip">导入官方 ZIP</button><button class="text-button" data-action="chooseApple" data-i18n="chooseDirectory">选择已有目录</button></div><progress id="component-progress" class="hidden" max="100" value="0"></progress><p class="field-note" id="component-progress-text"></p><p class="field-note" data-i18n="appleComponentSize">首次下载约 323 MiB；已有组件可以直接选择目录。</p><p class="info-box" data-i18n="architectureNote">Apple 组件需要 64 位 Windows。ARM64 上通过 x64 工作进程运行，部分 USB 驱动仍取决于设备与系统兼容性。</p></article></div>
+  <div class="settings-columns"><article class="panel settings-card component-card"><span class="large-symbol" data-icon="android"></span><h2>Android · scrcpy</h2><p data-i18n="scrcpyNote">官方 scrcpy 5.0.1 随软件提供，包含 ADB、音视频转发、键鼠控制、录制及无线调试支持。</p><div class="component-state" id="scrcpy-status"></div><p class="field-note" data-i18n="androidSetup">USB：打开开发者选项和 USB 调试，连接数据线并在手机上允许调试。音频转发需要 Android 11+。</p></article><article class="panel settings-card component-card"><span class="large-symbol" data-icon="apple"></span><h2>Apple · USB / AirPlay</h2><p data-i18n="appleComponentNote">使用 iPhoneMirror v1.8.3 组件，搭配微映的音频延迟修正引擎。</p><div class="component-state" id="apple-status"></div>
+    <div class="field-area">
+      <label id="apple-download-source-label" data-i18n="appleDownloadSource">下载来源</label>
+      <div class="transport segmented" role="group" aria-labelledby="apple-download-source-label">
+        <button type="button" data-apple-source="auto" data-i18n="appleAutoSource">自动</button>
+        <button type="button" data-apple-source="github">GitHub</button>
+        <button type="button" data-apple-source="gitcode">GitCode</button>
+      </div>
+      <p class="field-note" data-i18n="appleAutoSourceNote">自动模式会探测两条线路，下载失败时会尝试另一来源。</p>
+    </div>
+    <div class="field-area">
+      <label id="apple-download-folder-label" data-i18n="appleDownloadFolder">下载目录</label>
+      <output id="apple-download-directory" class="download-directory" aria-labelledby="apple-download-folder-label"></output>
+      <div class="component-buttons">
+        <button type="button" class="secondary-button" data-action="chooseAppleDownloadDirectory" data-i18n="appleChooseDownloadFolder">更改下载目录</button>
+        <button type="button" class="text-button" data-action="openAppleDownloadDirectory" data-i18n="appleOpenDownloadFolder">打开下载目录</button>
+      </div>
+    </div>
+    <div class="component-buttons"><button class="primary-button" data-action="prepareApple"><span data-icon="download"></span><span data-i18n="downloadComponents">下载并准备</span></button><button class="secondary-button" data-action="importApple" data-i18n="importZip">导入官方 ZIP</button><button class="text-button" data-action="chooseApple" data-i18n="chooseDirectory">选择已有目录</button></div><progress id="component-progress" class="hidden" max="100" value="0"></progress><p class="field-note" id="component-progress-text"></p><p class="field-note" data-i18n="appleComponentSize">所选目录用于保存临时下载文件。准备完成后，组件会保存在软件数据目录。</p><p class="info-box" data-i18n="architectureNote">Apple 组件需要 64 位 Windows。ARM64 上通过 x64 工作进程运行，部分 USB 驱动仍取决于设备与系统兼容性。</p></article></div>
 </section>
 <section class="page" id="page-tools">
   <div class="page-heading"><div><p class="eyebrow">THE DETAILS THAT MATTER</p><h1 data-i18n="tools">工具与关于</h1><p class="subtitle" data-i18n="toolsSubtitle">记录、排查，或了解这个项目。</p></div></div>

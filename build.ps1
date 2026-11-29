@@ -7,12 +7,19 @@ $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
 $outDir=[IO.Path]::GetFullPath($OutputDirectory)
 [IO.Directory]::CreateDirectory($outDir) | Out-Null
-if(!(Test-Path (Join-Path $Dependencies 'webview2\lib\net462\Microsoft.Web.WebView2.Core.dll'))) {
+$sevenZip=Join-Path $Dependencies '7zr.exe'
+$appleZip=Join-Path $Dependencies 'iPhoneMirror-v1.8.3-win-x64.zip'
+if(!(Test-Path (Join-Path $Dependencies 'webview2\lib\net462\Microsoft.Web.WebView2.Core.dll')) -or !(Test-Path -LiteralPath $sevenZip) -or !(Test-Path -LiteralPath $appleZip)) {
     & (Join-Path $root 'packaging\Restore-Dependencies.ps1') -Destination $Dependencies
+}
+if((Get-FileHash -LiteralPath $sevenZip).Hash -ne 'e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc') {
+    throw 'Dependency hash mismatch: 7zr.exe'
 }
 & (Join-Path $root 'native\build.ps1') -VisualStudioRoot $VisualStudioRoot -OutputDirectory (Join-Path $root 'work\native-build') | Out-Host
 $nativeCore=Join-Path $root 'work\native-build\src\Core\iPhoneMirror.Core.dll'
 if(!(Test-Path -LiteralPath $nativeCore)) { throw 'Native audio core is missing.' }
+$appleHashes=Join-Path $root 'work\apple-component-sha256.txt'
+& (Join-Path $root 'packaging\New-AppleComponentHashes.ps1') -Archive $appleZip -Output $appleHashes
 $framework=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 Add-Type -Path (Join-Path $PSHOME 'Microsoft.CodeAnalysis.dll')
 Add-Type -Path (Join-Path $PSHOME 'Microsoft.CodeAnalysis.CSharp.dll')
@@ -53,6 +60,7 @@ function Emit([string]$Target,[string]$Entry,[Microsoft.CodeAnalysis.Platform]$P
     if(!$Worker) {
         $resources.Add((Resource 'WeiMirror.Source.zip' $archive))
         $resources.Add((Resource 'WeiMirror.LatencyTest.html' (Join-Path $root 'LatencyTest.html')))
+        $resources.Add((Resource 'WeiMirror.AppleComponentHashes' $appleHashes))
         foreach($asset in (Get-ChildItem -LiteralPath (Join-Path $root 'ui') -Recurse -File)) {
             $resources.Add((Resource ('WeiMirror.Ui/'+[IO.Path]::GetRelativePath((Join-Path $root 'ui'),$asset.FullName).Replace('\','/')) $asset.FullName))
         }
@@ -79,6 +87,9 @@ foreach($arch in $Architecture) {
     Copy-Item -LiteralPath (Join-Path $sdk 'Microsoft.Web.WebView2.Core.dll'),(Join-Path $sdk 'Microsoft.Web.WebView2.WinForms.dll') -Destination $destination -Force
     $runtime=if($arch -eq 'arm'){'arm64'}else{$arch}
     Copy-Item -LiteralPath (Join-Path $Dependencies "webview2\runtimes\win-$runtime\native\WebView2Loader.dll") -Destination $destination -Force
+    $sevenZipDirectory=Join-Path $destination '7zip'
+    [IO.Directory]::CreateDirectory($sevenZipDirectory) | Out-Null
+    Copy-Item -LiteralPath $sevenZip -Destination $sevenZipDirectory -Force
     $scrcpy=Get-ChildItem -LiteralPath (Join-Path $Dependencies "scrcpy-$runtime") -Directory | Select-Object -First 1
     if(!$scrcpy) { throw "Missing official scrcpy runtime: $arch" }
     [IO.Directory]::CreateDirectory((Join-Path $destination 'scrcpy')) | Out-Null

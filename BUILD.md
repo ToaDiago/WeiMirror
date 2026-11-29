@@ -4,10 +4,12 @@
 
 - Windows x64 构建机、PowerShell 7、.NET Framework 4.8 桌面程序集。
 - Visual Studio 2022/2026 C++ Build Tools，包含 CMake、Ninja 与 Windows SDK。
-- 固定版本的 scrcpy 5.0.1（win32 / win64 / winarm64）和 Microsoft.Web.WebView2 SDK 1.0.4370.26。
+- 固定版本的 scrcpy 5.0.1（win32 / win64 / winarm64）、Microsoft.Web.WebView2 SDK 1.0.4370.26 和 7-Zip 26.06 的独立解压工具 `7zr.exe`。
 - 安装包使用 Inno Setup 7.1.1。产品运行时依赖系统 WebView2 Runtime，安装包内含微软签名的 Evergreen 引导程序。
 
 `packaging/Restore-Dependencies.ps1` 从官方 GitHub/NuGet 地址下载依赖，并校验固定 SHA-256。色彩工具的浏览器源码已包含在 `ui/vendor/material/` 中，无需在构建时安装 npm 包。第一次恢复依赖需要网络。
+
+构建缓存还会下载约 323 MiB 的官方 iPhoneMirror v1.8.3 ZIP，用于生成 GitCode 镜像的组件校验清单。成品只内嵌清单，用户可以独立从所选来源下载组件。
 
 ## 应用构建
 
@@ -22,7 +24,7 @@
 ./build.ps1 -VisualStudioRoot 'D:\BuildTools' -OutputDirectory ./work/build
 ```
 
-单架构直接写入目标目录；多架构分别写入 x64 / x86 / arm 子目录。输出包含主程序、WebView2 SDK DLL、对应架构的 loader 与 scrcpy，以及 `engine/WeiMirror.Engine.exe`。请保留完整目录，不能仅分发主 EXE。源码 ZIP 也嵌在主程序中，可在工具页导出。
+单架构直接写入目标目录；多架构分别写入 x64 / x86 / arm 子目录。输出包含主程序、WebView2 SDK DLL、对应架构的 loader 与 scrcpy、`7zip/7zr.exe` 和 `engine/WeiMirror.Engine.exe`。请保留完整目录，不能仅分发主 EXE。源码 ZIP 也嵌在主程序中，可在工具页导出。
 
 ## Inno Setup 与便携版
 

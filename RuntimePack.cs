@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -16,10 +15,11 @@ namespace MirrorDesk
     {
         public int Percent { get; private set; }
         public string Message { get; private set; }
-        internal RuntimeProgress(int percent, string message) { Percent = percent; Message = message; }
+        public string EnglishMessage { get; private set; }
+        internal RuntimeProgress(int percent, string message, string englishMessage) { Percent = percent; Message = message; EnglishMessage = englishMessage; }
     }
 
-    public static class RuntimePack
+    public static partial class RuntimePack
     {
         public const string ZipName = "iPhoneMirror-v1.8.3-win-x64.zip";
         public const string ZipUrl = "https://github.com/RayrenSX/iPhoneMirror/releases/download/v1.8.3/" + ZipName;
@@ -36,8 +36,25 @@ namespace MirrorDesk
         const string ManagedPointer = "pack-v1.8.3.txt";
         const string ExternalPointer = "external-v1.8.3.txt";
 
-        static readonly string DataDir = Path.GetFullPath(Environment.GetEnvironmentVariable("WEIMIRROR_DATA_ROOT") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WeiMirror"));
+        static string DataDir { get { return Path.GetFullPath(Environment.GetEnvironmentVariable("WEIMIRROR_DATA_ROOT") ??
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WeiMirror")); } }
         public static string ComponentDownloadDirectory { get { return Path.Combine(DataDir, "packs"); } }
+        internal static string NormalizeDownloadDirectory(string path)
+        {
+            if (String.IsNullOrWhiteSpace(path) || path.Length > 1024) return "";
+            bool drive = path.Length >= 3 && Char.IsLetter(path[0]) && path[1] == ':' && (path[2] == '\\' || path[2] == '/');
+            bool unc = path.StartsWith(@"\\", StringComparison.Ordinal) && !path.StartsWith(@"\\?\", StringComparison.Ordinal) && !path.StartsWith(@"\\.\", StringComparison.Ordinal);
+            if (!drive && !unc) return "";
+            try { return Path.GetFullPath(path); }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException) { return ""; }
+        }
+
+        internal static string GetDownloadDirectory(string path)
+        {
+            string normalized = NormalizeDownloadDirectory(path);
+            return normalized.Length == 0 ? ComponentDownloadDirectory : normalized;
+        }
+
         internal static string PackageDirectory(Guid id)
         {
             return Path.Combine(ComponentDownloadDirectory, "v1.8.3-" + id.ToString("N"));
@@ -60,6 +77,13 @@ namespace MirrorDesk
         static readonly HashSet<string> SupportFiles = new HashSet<string>(new[] {
             "LICENSE", Changelog, "THIRD_PARTY_NOTICES.md", "DRIVER_DEPENDENCIES.md", "AppleMobileDeviceSupport64.msi"
         }, StringComparer.OrdinalIgnoreCase);
+
+        static bool IsSelectedFile(string relative)
+        {
+            return Files.Contains(relative) || SupportFiles.Contains(relative) ||
+                relative.StartsWith("licenses/", StringComparison.OrdinalIgnoreCase) ||
+                relative.StartsWith(Wireless + "licenses/", StringComparison.OrdinalIgnoreCase);
+        }
 
         // Existing v1.0 installations may still have separate pack and external pointers.
         public static string Find()
@@ -98,45 +122,48 @@ namespace MirrorDesk
 
         internal static Task<string> PreparePackageAsync(Guid packageId, string zipPathOrNull, IProgress<RuntimeProgress> progress, CancellationToken cancel)
         {
+            return PreparePackageAsync(packageId, zipPathOrNull, null, "github", progress, cancel);
+        }
+
+        internal static Task<string> PreparePackageAsync(Guid packageId, string zipPathOrNull, string directory, string preference, IProgress<RuntimeProgress> progress, CancellationToken cancel)
+        {
             return Task.Run(() =>
             {
                 cancel.ThrowIfCancellationRequested();
-                string packs = ComponentDownloadDirectory;
-                Directory.CreateDirectory(packs);
+                Directory.CreateDirectory(ComponentDownloadDirectory);
                 string id = packageId.ToString("N");
-                string stage = Path.Combine(packs, ".unpack-" + id);
-                string downloaded = null;
+                string stage = Path.Combine(ComponentDownloadDirectory, ".unpack-" + id);
                 try
                 {
-                    string zip = zipPathOrNull;
-                    if (zip == null)
-                    {
-                        downloaded = Path.Combine(packs, ".download-" + id + ".zip");
-                        Download(downloaded, progress, cancel);
-                        zip = downloaded;
-                    }
                     Directory.CreateDirectory(stage);
-                    using (var source = new FileStream(zip, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize))
+                    if (zipPathOrNull == null)
                     {
-                        VerifyArchive(source, progress, cancel);
-                        using (var archive = new ZipArchive(source, ZipArchiveMode.Read, false))
-                            Extract(archive, stage, progress, cancel);
+                        string downloadDirectory = GetDownloadDirectory(directory);
+                        Directory.CreateDirectory(downloadDirectory);
+                        DownloadPackage(downloadDirectory, id, stage, preference, progress, cancel);
                     }
-                    Validate(stage, false);
+                    else UnpackZip(zipPathOrNull, stage, progress, cancel);
                     cancel.ThrowIfCancellationRequested();
                     string ready = PackageDirectory(packageId);
                     Directory.Move(stage, ready);
                     try { WritePointer(SelectedPointer, ready); }
                     catch { TryDeleteStage(ready); throw; }
-                    Report(progress, 100, "投屏组件已就绪");
+                    Report(progress, 100, "投屏组件已就绪", "Components are ready.");
                     return ready;
                 }
-                finally
-                {
-                    if (downloaded != null) TryDeleteFile(downloaded);
-                    TryDeleteStage(stage);
-                }
+                finally { TryDeleteStage(stage); }
             }, cancel);
+        }
+
+        static void UnpackZip(string path, string stage, IProgress<RuntimeProgress> progress, CancellationToken cancel)
+        {
+            using (var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize))
+            {
+                VerifyArchive(source, progress, cancel);
+                using (var archive = new ZipArchive(source, ZipArchiveMode.Read, false))
+                    Extract(archive, stage, progress, cancel);
+            }
+            Validate(stage, false);
         }
 
         static string ReadPointer(string name)
@@ -199,55 +226,10 @@ namespace MirrorDesk
                         throw new InvalidDataException("无线组件校验失败（" + item.Key + "），请导入官方 v1.8.3 ZIP。");
         }
 
-        static void Download(string target, IProgress<RuntimeProgress> progress, CancellationToken cancel)
-        {
-            Report(progress, 0, "正在连接 GitHub 下载组件…");
-            // Preserve Windows' system default (0); opt older .NET profiles into TLS 1.2.
-            if ((int)ServicePointManager.SecurityProtocol != 0)
-                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            var request = (HttpWebRequest)WebRequest.Create(ZipUrl);
-            request.UserAgent = "WeiMirror/" + typeof(RuntimePack).Assembly.GetName().Version.ToString(2);
-            request.Timeout = 30000;
-            request.ReadWriteTimeout = 60000;
-            using (cancel.Register(request.Abort))
-            {
-                try
-                {
-                    using (var response = (HttpWebResponse)request.GetResponse())
-                    using (var input = response.GetResponseStream())
-                    using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize))
-                    {
-                        if (response.StatusCode != HttpStatusCode.OK || response.ResponseUri.Scheme != Uri.UriSchemeHttps ||
-                            (response.ContentLength >= 0 && response.ContentLength != ZipBytes))
-                            throw new InvalidDataException("下载服务器返回的内容与官方 v1.8.3 ZIP 不匹配。");
-                        byte[] buffer = new byte[BufferSize];
-                        long total = 0;
-                        int last = -1, read;
-                        while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
-                        {
-                            cancel.ThrowIfCancellationRequested();
-                            total += read;
-                            if (total > ZipBytes) throw new InvalidDataException("下载大小超过官方发布记录。");
-                            output.Write(buffer, 0, read);
-                            int pct = (int)(total * 75 / ZipBytes);
-                            if (pct != last)
-                            {
-                                last = pct;
-                                Report(progress, pct, "正在下载组件：" + (total / 1048576) + " / " + (ZipBytes / 1048576) + " MiB");
-                            }
-                        }
-                        if (total != ZipBytes) throw new EndOfStreamException("下载中断。请重试或选择已下载的官方便携 ZIP。");
-                    }
-                }
-                catch (WebException) { cancel.ThrowIfCancellationRequested(); throw; }
-                catch (IOException) { cancel.ThrowIfCancellationRequested(); throw; }
-            }
-        }
-
         static void VerifyArchive(Stream source, IProgress<RuntimeProgress> progress, CancellationToken cancel)
         {
             if (source.Length != ZipBytes) throw new InvalidDataException("文件大小与官方便携 ZIP 不匹配，请选择 " + ZipName + "。");
-            Report(progress, 76, "正在验证官方 ZIP 的 SHA-256…");
+            Report(progress, 76, "正在验证官方 ZIP 的 SHA-256…", "Verifying the official ZIP’s SHA-256…");
             if (DigestStream(source, cancel) != ZipSha256) throw new InvalidDataException("文件内容与官方 SHA-256 不符，请重新下载。");
             source.Position = 0;
         }
@@ -270,8 +252,7 @@ namespace MirrorDesk
                 string full = entry.FullName.Replace('\\', '/');
                 if (!full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || full.EndsWith("/")) continue;
                 string relative = full.Substring(prefix.Length);
-                if (!Files.Contains(relative) && !SupportFiles.Contains(relative) && !relative.StartsWith("licenses/", StringComparison.OrdinalIgnoreCase) &&
-                    !relative.StartsWith(Wireless + "licenses/", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!IsSelectedFile(relative)) continue;
                 if (relative.Split('/').Any(s => s.Length == 0 || s == "." || s == ".." || s.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
                     throw new InvalidDataException("ZIP 包含无法提取的组件路径。");
                 selected.Add(new KeyValuePair<string, ZipArchiveEntry>(relative, entry));
@@ -296,7 +277,7 @@ namespace MirrorDesk
                         output.Write(buffer, 0, count);
                         handled += count;
                         int percent = 80 + (int)(handled * 19 / Math.Max(1, sum));
-                        if (percent != last) { last = percent; Report(progress, percent, "正在准备 USB 与 AirPlay 组件…"); }
+                        if (percent != last) { last = percent; Report(progress, percent, "正在准备 USB 与 AirPlay 组件…", "Preparing USB and AirPlay components…"); }
                     }
                 }
             }
@@ -378,8 +359,8 @@ namespace MirrorDesk
             }
         }
         static string Hex(byte[] bytes) { return BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant(); }
-        static void Report(IProgress<RuntimeProgress> progress, int percent, string message)
-        { if (progress != null) progress.Report(new RuntimeProgress(percent, message)); }
+        static void Report(IProgress<RuntimeProgress> progress, int percent, string message, string englishMessage)
+        { if (progress != null) progress.Report(new RuntimeProgress(percent, message, englishMessage)); }
         static void TryDeleteFile(string file)
         {
             try { File.Delete(file); } catch (IOException) { } catch (UnauthorizedAccessException) { }

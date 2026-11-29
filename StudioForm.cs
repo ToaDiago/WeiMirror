@@ -27,7 +27,7 @@ namespace MirrorDesk
         readonly System.Windows.Forms.Timer geometrySave=new System.Windows.Forms.Timer { Interval=500 };
         readonly CancellationTokenSource lifetime=new CancellationTokenSource();
         readonly SemaphoreSlim actions=new SemaphoreSlim(1,1);
-        StudioSettings settings=StudioFiles.Load();
+        StudioSettings settings;
         PreviewWindow preview;
         string engineRoot, activePlatform, sourceId, statusZh, statusEn;
         string status { get { return T(statusZh,statusEn); } set { statusZh=statusEn=value; } }
@@ -40,6 +40,7 @@ namespace MirrorDesk
         public StudioForm()
         {
             Environment.SetEnvironmentVariable("WEIMIRROR_DATA_ROOT",StudioFiles.DataRoot);
+            settings=StudioFiles.Load();
             if(!Environment.Is64BitOperatingSystem) settings.Platform="android";
             Text="WeiMirror · Studio"; StartPosition=FormStartPosition.CenterScreen;
             AutoScaleMode=AutoScaleMode.Dpi; ClientSize=new Size(1280,820); MinimumSize=new Size(920,680);
@@ -86,14 +87,15 @@ namespace MirrorDesk
         {
             if(closing || !e.Source.StartsWith("https://weimirror.local/",StringComparison.Ordinal)) return;
             await actions.WaitAsync();
+            string action=null;
             try {
                 if(closing) return;
                 if(e.WebMessageAsJson.Length>32768) throw new InvalidDataException("Message too large.");
                 var data=StudioFiles.Json.Deserialize<Dictionary<string,object>>(e.WebMessageAsJson);
-                string action=Convert.ToString(data["action"]);
-                if(action=="ready") { ready=true; Send("init",new { settings,version="2.0.0-preview.1",portable=StudioFiles.Portable,androidAvailable=android.Available,appleAvailable=Environment.Is64BitOperatingSystem,componentsReady=engineRoot!=null }); Push(); poll.Start(); return; }
+                action=Convert.ToString(data["action"]);
+                if(action=="ready") { ready=true; Send("init",new { settings,appleDownloadDirectory=AppleDownloadDirectory,version="2.0.0-preview.1",portable=StudioFiles.Portable,androidAvailable=android.Available,appleAvailable=Environment.Is64BitOperatingSystem,componentsReady=engineRoot!=null }); Push(); poll.Start(); return; }
                 if(action=="save") {
-                    var next=StudioFiles.Json.Deserialize<StudioSettings>(StudioFiles.Json.Serialize(data["settings"])); next.Validate();
+                    var next=ReadStudioSettings(data["settings"]);
                     if(busy) { Send("error",T("当前操作完成后再更改设置。","Wait for the current operation before changing settings.")); return; }
                     bool changed=next.Platform!=settings.Platform || next.Transport!=settings.Transport;
                     if(changed && (streaming||listening||reconnecting||android.Running)) await Stop();
@@ -112,17 +114,43 @@ namespace MirrorDesk
                     case "start":
                         if(streaming||listening||reconnecting||android.Running) await Stop();
                         else {
-                            if(data.ContainsKey("settings")) { var next=StudioFiles.Json.Deserialize<StudioSettings>(StudioFiles.Json.Serialize(data["settings"])); next.Validate(); settings=next; }
+                            if(data.ContainsKey("settings")) settings=ReadStudioSettings(data["settings"]);
                             await Start();
                         }
                         break;
                     case "stop": await Stop(); break;
                     case "prepareApple":
+                        if(data.TryGetValue("source",out object source))
+                            settings.AppleDownloadSource=RuntimePack.NormalizeSource(Convert.ToString(source));
+                        StudioFiles.Save(settings);
+                        Send("progress",new { value=0,message="" });
                         await Stop();
                         await apple.Shutdown();
                         var progress=new Progress<RuntimeProgress>(ReportComponentProgress);
-                        engineRoot=await RuntimePack.PrepareAsync(null,progress,lifetime.Token);
+                        engineRoot=await RuntimePack.PreparePackageAsync(Guid.NewGuid(),null,AppleDownloadDirectory,
+                            settings.AppleDownloadSource,progress,lifetime.Token);
                         Send("components",new { ready=true }); SetStatus("Apple 组件已准备好。","Apple components are ready."); break;
+                    case "chooseAppleDownloadDirectory":
+                        using(var picker=new FolderBrowserDialog {
+                            Description=T("选择 Apple 组件下载目录","Choose the Apple component download folder"),
+                            SelectedPath=Directory.Exists(AppleDownloadDirectory) ? AppleDownloadDirectory : "",
+                            ShowNewFolderButton=true })
+                        {
+                            if(picker.ShowDialog(this)==DialogResult.OK) {
+                                string path=RuntimePack.NormalizeDownloadDirectory(picker.SelectedPath);
+                                if(path.Length==0) throw new ArgumentException(T("请选择有效的下载目录。","Choose a valid download folder."));
+                                string previous=settings.AppleDownloadDirectory;
+                                settings.AppleDownloadDirectory=path;
+                                try { StudioFiles.Save(settings); }
+                                catch { settings.AppleDownloadDirectory=previous; throw; }
+                                Send("appleDownloadDirectory",AppleDownloadDirectory);
+                            }
+                        }
+                        break;
+                    case "openAppleDownloadDirectory":
+                        Directory.CreateDirectory(AppleDownloadDirectory);
+                        Process.Start(new ProcessStartInfo(AppleDownloadDirectory) { UseShellExecute=true })?.Dispose();
+                        break;
                     case "importApple":
                         using(var picker=new OpenFileDialog { Filter="Official component ZIP (*.zip)|*.zip" })
                             if(picker.ShowDialog(this)==DialogResult.OK) { await Stop(); await apple.Shutdown(); engineRoot=await RuntimePack.PrepareAsync(picker.FileName,new Progress<RuntimeProgress>(ReportComponentProgress),lifetime.Token); Send("components",new { ready=true }); }
@@ -152,12 +180,23 @@ namespace MirrorDesk
             } catch(OperationCanceledException) { }
             catch(Exception ex) {
                 StudioFiles.Log(ex.ToString());
-                string error=ex.GetBaseException().Message;
+                string error=ex is ComponentDownloadException ? ex.Message : ex.GetBaseException().Message;
                 if(settings.Language=="en" && Regex.IsMatch(error,@"\p{IsCJKUnifiedIdeographs}")) error="Connection failed. Check device trust, components and network. Export diagnostic logs for details.";
+                if(action=="prepareApple"||action=="importApple") Send("progress",new { value=0,message=error,failed=true });
                 status=error; Send("error",error); Push();
             }
             finally { actions.Release(); }
         }
+        string AppleDownloadDirectory { get { return RuntimePack.GetDownloadDirectory(settings.AppleDownloadDirectory); } }
+
+        StudioSettings ReadStudioSettings(object data)
+        {
+            var next=StudioFiles.Json.Deserialize<StudioSettings>(StudioFiles.Json.Serialize(data));
+            next.AppleDownloadDirectory=settings.AppleDownloadDirectory;
+            next.Validate();
+            return next;
+        }
+
         void OpenLocal(string name)
         {
             string path=Path.Combine(StudioFiles.AppRoot,name);
@@ -165,7 +204,7 @@ namespace MirrorDesk
         }
         void ReportComponentProgress(RuntimeProgress progress)
         {
-            SetStatus(progress.Message,progress.Percent<1 ? "Connecting to the official download…" : progress.Percent<76 ? "Downloading components…" : progress.Percent<80 ? "Verifying the component archive…" : progress.Percent<100 ? "Preparing USB and AirPlay components…" : "Components are ready.");
+            SetStatus(progress.Message,progress.EnglishMessage);
             Send("progress",new { value=progress.Percent,message=status });
         }
         async Task EnsureApple()

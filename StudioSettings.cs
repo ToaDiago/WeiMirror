@@ -41,6 +41,8 @@ namespace MirrorDesk
         public bool Record { get; set; }
         public string Serial { get; set; } = "";
         public string PreviewLayout { get; set; } = "";
+        public string AppleDownloadSource { get; set; } = "auto";
+        public string AppleDownloadDirectory { get; set; } = "";
 
         public void Validate()
         {
@@ -63,6 +65,8 @@ namespace MirrorDesk
             Serial = Serial ?? "";
             RecordPath = RecordPath ?? "";
             PreviewLayout = PreviewLayout ?? "";
+            AppleDownloadSource = RuntimePack.NormalizeSource(AppleDownloadSource);
+            AppleDownloadDirectory = RuntimePack.NormalizeDownloadDirectory(AppleDownloadDirectory);
             if(PreviewLayout.Length>512) PreviewLayout="";
             if (RecordPath.Length > 1024 || (RecordPath.Length > 0 && !Path.IsPathRooted(RecordPath))) RecordPath = "";
         }
